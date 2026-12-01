@@ -12,6 +12,9 @@ describe("passe do treinão", () => {
     expect(d.some((x) => x.data === "2026-12-04")).toBe(false);
     expect(d.find((x) => x.data === "2026-12-01")?.horarios).toContain("7h");
   });
+  it("todo dia útil tem os 9 horários", () => {
+    for (const d of diasDisponiveis(sexta)) expect(d.horarios).toEqual(["6h", "7h", "8h", "9h", "12h", "16h15", "18h30", "19h30", "20h30"]);
+  });
   it("só aceita horário da grade", () => {
     expect(horarioValido("2026-11-30", "9h", sexta)).toBe(true);
     expect(horarioValido("2026-11-30", "7h", sexta)).toBe(true);

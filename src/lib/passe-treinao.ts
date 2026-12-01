@@ -22,15 +22,10 @@ export const passeTreinao = {
   semAula: ["2026-12-04"],
 };
 
-// Grade de Cross (Context/organization.md), só de segunda a sexta (Gabriel, 27/11: sem sábado e domingo;
-// 7h todos os dias). 7h e 9h são as turmas mais tranquilas.
-const GRADE: Record<number, string[]> = {
-  1: ["6h", "7h", "8h", "9h", "12h", "16h15", "18h30", "19h30"],
-  2: ["6h", "7h", "9h", "12h", "16h15", "20h30"],
-  3: ["6h", "7h", "8h", "9h", "12h", "16h15", "18h30", "19h30"],
-  4: ["6h", "7h", "9h", "12h", "16h15", "20h30"],
-  5: ["6h", "7h", "8h", "9h", "12h", "16h15", "18h30", "19h30"],
-};
+// Grade de aula (Gabriel, 01/12/2026): os mesmos 9 horários de segunda a sexta, sem sábado e domingo.
+// 7h e 9h são as turmas mais tranquilas.
+const HORARIOS = ["6h", "7h", "8h", "9h", "12h", "16h15", "18h30", "19h30", "20h30"];
+const GRADE: Record<number, string[]> = { 1: HORARIOS, 2: HORARIOS, 3: HORARIOS, 4: HORARIOS, 5: HORARIOS };
 export const TRANQUILAS = new Set(["7h", "9h"]);
 
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
