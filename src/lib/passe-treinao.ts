@@ -6,11 +6,15 @@ export { normalizeWhatsapp } from "@/lib/contato";
 
 // Passe do Treinão (Gabriel, 27/11/2026): cartão com QR entregue no Treinão do Bambu.
 // 1 semana grátis com a 1ª aula marcada na hora. Começar até 07/12.
+// 01/12: vira o bônus de quem correu o treinão (mensagem no WhatsApp para os inscritos): agenda até
+// dom 06/12 e começa até sex 11/12. A condição especial é contada só no box.
 // Quem fizer a semana recebe no WhatsApp a condição de Black Friday estendida até 07/12 (preço nunca na página).
 export const passeTreinao = {
   title: "Passe do Treinão",
-  comecarAte: "2026-12-07", // último dia para a 1ª aula, horário de São Paulo
-  comecarAteLabel: "07/12",
+  agendarAte: "2026-12-06", // último dia para marcar no site
+  agendarAteLabel: "06/12",
+  comecarAte: "2026-12-11", // último dia para a 1ª aula, horário de São Paulo
+  comecarAteLabel: "11/12",
   origem: "treinao-bambu",
   endereco: "Av. Embaixador Pedro de Toledo, 593 · Centro, São Vicente",
   mapa: "https://www.google.com/maps/search/?api=1&query=Av.+Embaixador+Pedro+de+Toledo+593+S%C3%A3o+Vicente+SP",
@@ -42,11 +46,12 @@ const diaSP = (agora: Date) =>
     agora,
   );
 
-/** Dias que dá para marcar: de amanhã até `comecarAte`, com os horários da grade. */
+/** Dias que dá para marcar: de amanhã até `comecarAte`, com os horários da grade. Depois de `agendarAte`, nenhum. */
 export function diasDisponiveis(agora: Date): DiaAula[] {
   const hoje = diaSP(agora);
   const fim = passeTreinao.comecarAte;
   const out: DiaAula[] = [];
+  if (hoje > passeTreinao.agendarAte) return out;
   const d = new Date(`${hoje}T12:00:00Z`);
   for (d.setUTCDate(d.getUTCDate() + 1); ; d.setUTCDate(d.getUTCDate() + 1)) {
     const data = d.toISOString().slice(0, 10);

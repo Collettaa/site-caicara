@@ -22,7 +22,7 @@ export default function PassePage() {
         <PasseForm dias={dias} tranquilas={[...TRANQUILAS]} comecarAte={passeTreinao.comecarAteLabel} />
       ) : (
         <div className="mx-auto max-w-md rounded-[1.25rem] bg-[#F8D808] p-8 text-[#111111]">
-          <p className="font-heading text-4xl font-black uppercase leading-none">O passe acabou em {passeTreinao.comecarAteLabel}</p>
+          <p className="font-heading text-4xl font-black uppercase leading-none">O passe acabou em {passeTreinao.agendarAteLabel}</p>
           <p className="mt-3">A semana grátis continua: chama a gente no WhatsApp e marca sua aula.</p>
         </div>
       )}
