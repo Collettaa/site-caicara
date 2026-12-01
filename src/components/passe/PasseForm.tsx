@@ -84,33 +84,33 @@ export function PasseForm({ dias, tranquilas, comecarAte }: { dias: Dia[]; tranq
     <div className="mx-auto w-full max-w-md">
       {/* O passe: se preenche enquanto a pessoa escolhe */}
       <div className={`passe relative text-[#111111] ${feito ? "passe-ok" : ""}`}>
-        <div className="rounded-t-[1.25rem] bg-[#F8D808] px-6 pb-5 pt-5">
+        <div className="rounded-t-[1.25rem] bg-[#F8D808] px-5 pb-4 pt-4 sm:px-6 sm:pb-5 sm:pt-5">
           <div className="flex items-center justify-between text-sm font-semibold">
             <span>Passe do Treinão</span>
             <span className="opacity-70">Caiçara Fit</span>
           </div>
-          <p className="mt-3 font-heading text-[4.2rem] font-black uppercase leading-[0.82] tracking-tight">
+          <p className="mt-2 font-heading text-[3.3rem] font-black uppercase leading-[0.84] tracking-tight sm:mt-3 sm:text-[4.2rem]">
             1 semana
             <br />
             grátis
           </p>
-          <p className="mt-3 text-sm font-medium">Você fez o treinão. Agora vem treinar com a gente.</p>
+          <p className="mt-2 text-sm font-medium sm:mt-3">Você fez o treinão. Agora vem treinar com a gente.</p>
         </div>
         <div className="picote relative h-0 border-t-2 border-dashed border-[#111111]/40" aria-hidden />
-        <div className="rounded-b-[1.25rem] bg-[#F8D808] px-6 pb-5 pt-4">
+        <div className="rounded-b-[1.25rem] bg-[#F8D808] px-5 pb-4 pt-3 sm:px-6 sm:pb-5 sm:pt-4">
           <div className="grid grid-cols-[1fr_auto] items-end gap-4">
             <div>
               <p className="text-xs font-semibold opacity-70">Sua 1ª aula</p>
               {p && hora ? (
-                <p key={`${data}${hora}`} className="preenche font-heading text-3xl font-black uppercase leading-none">
+                <p key={`${data}${hora}`} className="preenche font-heading text-2xl font-black uppercase leading-none sm:text-3xl">
                   {p.curto} {p.dia} {p.mes} · {hora}
                 </p>
               ) : p ? (
-                <p key={data!} className="preenche font-heading text-3xl font-black uppercase leading-none">
+                <p key={data!} className="preenche font-heading text-2xl font-black uppercase leading-none sm:text-3xl">
                   {p.curto} {p.dia} {p.mes} · <span className="opacity-40">__h</span>
                 </p>
               ) : (
-                <p className="font-heading text-3xl font-black uppercase leading-none opacity-35">escolhe abaixo</p>
+                <p className="font-heading text-2xl font-black uppercase leading-none opacity-35 sm:text-3xl">escolhe abaixo</p>
               )}
             </div>
             <div className="text-right">
@@ -140,10 +140,10 @@ export function PasseForm({ dias, tranquilas, comecarAte }: { dias: Dia[]; tranq
           </a>
         </div>
       ) : (
-        <form onSubmit={enviar} className="mt-10 grid gap-9 text-white" noValidate>
+        <form onSubmit={enviar} className="mt-7 grid gap-8 text-white sm:mt-10 sm:gap-9" noValidate>
           <fieldset>
             <legend className="font-heading text-2xl font-black uppercase">1. Qual dia?</legend>
-            <div className="-mx-4 mt-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+            <div className="mt-4 grid grid-cols-4 gap-2">
               {dias.map((d) => {
                 const q = partes(d.rotulo);
                 const ativo = d.data === data;
@@ -156,7 +156,7 @@ export function PasseForm({ dias, tranquilas, comecarAte }: { dias: Dia[]; tranq
                       setData(d.data);
                       setHora(null);
                     }}
-                    className={`flex w-[4.4rem] shrink-0 snap-start flex-col items-center rounded-2xl border-2 py-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8D808] ${
+                    className={`flex min-h-[4.75rem] flex-col items-center justify-center rounded-2xl border-2 py-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8D808] ${
                       ativo ? "border-[#F8D808] bg-[#F8D808] text-[#111111]" : "border-[#2A2A2A] bg-[#1B1B1B] text-white hover:border-[#9A9A9A]"
                     }`}
                   >
@@ -179,7 +179,7 @@ export function PasseForm({ dias, tranquilas, comecarAte }: { dias: Dia[]; tranq
                   return (
                     <div key={per.nome} className="mt-4">
                       <p className="text-sm text-[#9A9A9A]">{per.nome}</p>
-                      <div className="mt-2 flex flex-wrap gap-2">
+                      <div className="mt-2 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
                         {hs.map((h) => {
                           const ativo = h === hora;
                           return (
@@ -188,7 +188,7 @@ export function PasseForm({ dias, tranquilas, comecarAte }: { dias: Dia[]; tranq
                               key={h}
                               aria-pressed={ativo}
                               onClick={() => setHora(h)}
-                              className={`relative h-12 min-w-[4.5rem] rounded-full border-2 px-4 font-heading text-xl font-black transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8D808] ${
+                              className={`relative h-12 rounded-full border-2 px-4 font-heading text-xl font-black sm:min-w-[4.5rem] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8D808] ${
                                 ativo ? "border-[#F8D808] bg-[#F8D808] text-[#111111]" : "border-[#2A2A2A] bg-[#1B1B1B] text-white hover:border-[#9A9A9A]"
                               }`}
                             >
@@ -261,7 +261,7 @@ export function PasseForm({ dias, tranquilas, comecarAte }: { dias: Dia[]; tranq
           <button
             type="submit"
             disabled={status === "sending"}
-            className="inline-flex min-h-16 items-center justify-center gap-2 rounded-full bg-[#F8D808] px-6 py-4 text-lg font-bold text-[#111111] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D808]"
+            className="sticky bottom-4 z-10 inline-flex min-h-16 items-center justify-center gap-2 rounded-full bg-[#F8D808] px-6 py-4 text-lg font-bold text-[#111111] shadow-[0_0_0_8px_#111111] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D808]"
           >
             {status === "sending" ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
             {dia && hora && p ? `Marcar ${p.curto} ${p.dia} às ${hora}` : "Marcar minha aula"}

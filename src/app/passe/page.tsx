@@ -3,7 +3,7 @@ import { MapPin } from "lucide-react";
 import { PasseForm } from "@/components/passe/PasseForm";
 import { diasDisponiveis, passeTreinao, TRANQUILAS } from "@/lib/passe-treinao";
 
-// Dias de amanhã até 07/12: calcula a cada acesso.
+// Dias de amanhã até 11/12 (agenda até 06/12): calcula a cada acesso.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export default function PassePage() {
   const dias = diasDisponiveis(new Date());
 
   return (
-    <div className="min-h-screen bg-[#111111] px-4 pb-20 pt-24 text-white sm:pt-28">
+    <div className="-mt-6 min-h-screen bg-[#111111] px-4 pb-16 pt-5 text-white sm:pt-12">
       {dias.length > 0 ? (
         <PasseForm dias={dias} tranquilas={[...TRANQUILAS]} comecarAte={passeTreinao.comecarAteLabel} />
       ) : (
@@ -27,7 +27,7 @@ export default function PassePage() {
         </div>
       )}
 
-      <div className="mx-auto mt-14 grid max-w-md gap-3 border-t border-[#2A2A2A] pt-8 text-[#9A9A9A]">
+      <div className="mx-auto mt-12 grid max-w-md gap-3 border-t border-[#2A2A2A] pt-8 text-[#9A9A9A]">
         <p className="text-white">Nunca treinou? O coach adapta cada movimento pro seu ritmo, ninguém fica pra trás.</p>
         <a href={passeTreinao.mapa} className="inline-flex items-start gap-2 hover:text-white">
           <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#F8D808]" />
