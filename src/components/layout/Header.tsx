@@ -1,12 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { Menu, MessageCircle, X } from "lucide-react";
 import { useState } from "react";
 import { navigationLinks, siteConfig } from "@/lib/site";
-import logoNormal from "../../../public/images/logo-normal.png";
-import logoSplash from "../../../public/images/logo-splash.png";
+import { LogoKb } from "./LogoKb";
 
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -16,22 +14,10 @@ export function Header() {
       <div className="container">
         <div className="flex h-20 items-center justify-between gap-4">
           <Link href="/" className="group flex items-center gap-3">
-            <div className="relative flex h-[50px] w-[50px] items-center justify-center transition-transform group-hover:scale-105">
-              <Image
-                src={logoNormal}
-                alt="Logo da Caiçara Fit"
-                fill
-                sizes="50px"
-                className="object-contain mix-blend-multiply transition-opacity duration-300 group-hover:opacity-0"
-              />
-              <Image
-                src={logoSplash}
-                alt="Logo da Caiçara Fit Splash"
-                fill
-                sizes="50px"
-                className="absolute inset-0 object-contain mix-blend-multiply opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-              />
-            </div>
+            <LogoKb
+              title="Caiçara Fit"
+              className="h-11 w-auto text-caicara-yellow transition-transform duration-300 group-hover:-rotate-6 motion-reduce:transition-none motion-reduce:group-hover:rotate-0"
+            />
             <span className="hidden text-2xl font-heading font-black tracking-tighter text-foreground sm:inline-block">
               CAIÇARA<span className="text-caicara-yellow">FIT</span>
             </span>
