@@ -3,7 +3,7 @@ import { MapPin } from "lucide-react";
 import { PasseForm } from "@/components/passe/PasseForm";
 import { diasDisponiveis, passeTreinao, TRANQUILAS } from "@/lib/passe-treinao";
 
-// Dias de amanhã até 11/12 (agenda até 06/12): calcula a cada acesso.
+// Dias de amanhã até 18/12 (agenda até 13/12): calcula a cada acesso.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {

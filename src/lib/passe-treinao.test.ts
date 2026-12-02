@@ -3,12 +3,12 @@ import { diasDisponiveis, horarioValido, juntarPasses } from "@/lib/passe-treina
 
 describe("passe do treinão", () => {
   const sexta = new Date("2026-11-27T21:00:00Z"); // 18h em SP
-  it("vai de amanhã até 11/12, sem o dia do Murph", () => {
+  it("vai de amanhã até 18/12, sem o dia do Murph", () => {
     const d = diasDisponiveis(sexta);
     expect(d[0].data).toBe("2026-11-30"); // sáb 28 e dom 29 ficam fora
     expect(d.every((x) => x.horarios.includes("7h"))).toBe(true);
     expect(d.some((x) => x.data === "2026-12-05" || x.data === "2026-12-06")).toBe(false);
-    expect(d.at(-1)?.data).toBe("2026-12-11");
+    expect(d.at(-1)?.data).toBe("2026-12-18");
     expect(d.some((x) => x.data === "2026-12-04")).toBe(false);
     expect(d.find((x) => x.data === "2026-12-01")?.horarios).toContain("7h");
   });
@@ -21,13 +21,14 @@ describe("passe do treinão", () => {
     expect(horarioValido("2026-11-28", "10h", sexta)).toBe(false);
     expect(horarioValido("2026-11-27", "19h30", sexta)).toBe(false);
     expect(horarioValido("2026-12-08", "9h", sexta)).toBe(true);
-    expect(horarioValido("2026-12-14", "9h", sexta)).toBe(false);
+    expect(horarioValido("2026-12-14", "9h", sexta)).toBe(true);
+    expect(horarioValido("2026-12-21", "9h", sexta)).toBe(false);
   });
-  it("agenda até domingo 06/12 (aulas até 11/12); segunda 07/12 fecha", () => {
-    const domingo = diasDisponiveis(new Date("2026-12-06T22:00:00Z")); // 19h em SP
-    expect(domingo[0].data).toBe("2026-12-07");
-    expect(domingo.at(-1)?.data).toBe("2026-12-11");
-    expect(diasDisponiveis(new Date("2026-12-07T03:30:00Z"))).toEqual([]); // 00h30 de segunda em SP
+  it("agenda até domingo 13/12 (aulas até 18/12); segunda 14/12 fecha", () => {
+    const domingo = diasDisponiveis(new Date("2026-12-13T22:00:00Z")); // 19h em SP
+    expect(domingo[0].data).toBe("2026-12-14");
+    expect(domingo.at(-1)?.data).toBe("2026-12-18");
+    expect(diasDisponiveis(new Date("2026-12-14T03:30:00Z"))).toEqual([]); // 00h30 de segunda em SP
   });
   it("mesma pessoa vale a última marcação", () => {
     const l = (o: object) => JSON.stringify(o);
