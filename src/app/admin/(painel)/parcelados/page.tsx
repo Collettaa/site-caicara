@@ -4,6 +4,8 @@ import { exigirAdmin } from "@/lib/admin-auth";
 import { type SituacaoParcelado, hojeSP, lerCaixa, porPessoa, situacaoParcelado } from "@/lib/caixa";
 import { BotaoAcao } from "../BotaoAcao";
 import { Recado, Secao, botaoPreto, brl, campo, dataCurta } from "../ui";
+import { CORES } from "./cores";
+import { MetaAnel } from "./MetaAnel";
 import { apagarParceladoAction, desfazerParcelaAction, pagarParcelaAction, salvarParceladoAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +38,8 @@ export default async function ParceladosPage({ searchParams }: { searchParams: P
         const abertos = g.itens.filter((s) => !s.quitado);
         const quitados = g.itens.filter((s) => s.quitado);
         const pct = g.total ? Math.round((g.pago / g.total) * 100) : 0;
+        // Cada compra ganha uma cor, na ordem em que foi cadastrada: a mesma no anel e nas casinhas.
+        const cor = new Map([...g.itens].sort((a, b) => a.p.criadoEm.localeCompare(b.p.criadoEm)).map((s, i) => [s.p.id, CORES[i % CORES.length]]));
         return (
           <section key={g.pessoa} className="mt-6 rounded-3xl bg-black p-4 text-white sm:p-5">
             <div className="flex items-end justify-between gap-3">
@@ -50,12 +54,16 @@ export default async function ParceladosPage({ searchParams }: { searchParams: P
                 <p className="font-heading text-3xl font-black tabular-nums">{brl(g.falta)}</p>
               </div>
             </div>
-            <div className="mt-3 h-2 rounded-full bg-zinc-800" aria-hidden>
-              <div className="h-2 rounded-full bg-caicara-yellow" style={{ width: `${pct}%` }} />
-            </div>
+            <MetaAnel
+              pessoa={g.pessoa}
+              pago={g.pago}
+              total={g.total}
+              recemId={g.itens.some((s) => s.p.id === sp.pago) ? sp.pago : undefined}
+              itens={g.itens.map((s) => ({ id: s.p.id, descricao: s.p.descricao, parcelas: s.p.parcelas, pagas: s.pagas, cor: cor.get(s.p.id)! }))}
+            />
             <ul className="mt-4 grid gap-2">
               {abertos.map((s) => (
-                <Item key={s.p.id} s={s} hoje={hoje} recem={sp.pago === s.p.id} />
+                <Item key={s.p.id} s={s} hoje={hoje} recem={sp.pago === s.p.id} cor={cor.get(s.p.id)!} />
               ))}
             </ul>
             {quitados.length ? (
@@ -63,7 +71,7 @@ export default async function ParceladosPage({ searchParams }: { searchParams: P
                 <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-zinc-400">Quitados ({quitados.length})</summary>
                 <ul className="grid gap-2">
                   {quitados.map((s) => (
-                    <Item key={s.p.id} s={s} hoje={hoje} recem={false} />
+                    <Item key={s.p.id} s={s} hoje={hoje} recem={false} cor={cor.get(s.p.id)!} />
                   ))}
                 </ul>
               </details>
@@ -79,13 +87,16 @@ export default async function ParceladosPage({ searchParams }: { searchParams: P
   );
 }
 
-function Item({ s, hoje, recem }: { s: SituacaoParcelado; hoje: string; recem: boolean }) {
+function Item({ s, hoje, recem, cor }: { s: SituacaoParcelado; hoje: string; recem: boolean; cor: string }) {
   const { p, proxima } = s;
   return (
     <li id={`p-${p.id}`} className="scroll-mt-24 rounded-3xl bg-white p-3 text-black">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="break-words text-lg font-bold leading-snug">{p.descricao}</p>
+          <p className="flex items-start gap-2 break-words text-lg font-bold leading-snug">
+            <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full ring-1 ring-black/10" style={{ background: cor }} aria-hidden />
+            {p.descricao}
+          </p>
           <p className="text-sm text-zinc-500">
             {brl(p.total)} em {p.parcelas}× de {brl(s.valorParcela)} · dia {p.dia}
             {p.obs ? ` · ${p.obs}` : ""}
@@ -106,8 +117,9 @@ function Item({ s, hoje, recem }: { s: SituacaoParcelado; hoje: string; recem: b
               key={i}
               title={paga ? `${i + 1}ª paga em ${dataCurta(p.pagas[i].data)}` : `${i + 1}ª`}
               className={`grid h-8 place-items-center rounded-md text-xs font-bold ${
-                paga ? "bg-caicara-yellow text-black" : atrasada ? "bg-red-50 text-red-600 ring-2 ring-red-500" : "bg-zinc-100 text-zinc-400"
+                paga ? "text-black" : atrasada ? "bg-red-50 text-red-600 ring-2 ring-red-500" : "bg-zinc-100 text-zinc-400"
               } ${p.parcelas > 24 ? "w-4 text-[0px]" : "w-8"}`}
+              style={paga ? { background: cor } : undefined}
             >
               {i + 1}
             </li>
