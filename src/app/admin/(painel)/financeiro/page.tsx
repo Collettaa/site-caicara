@@ -6,6 +6,9 @@ import { financeiroAtivo, financeiroDoMes, hojeSP, mesValido } from "@/lib/finan
 import { type Aberto, NOME_ORIGEM, ORDEM_ORIGEM, type Origem, acumulado } from "@/lib/financeiro/resumo";
 import { totalPassDoMes } from "@/lib/financeiro/totalpass";
 import { importarTotalPassAction } from "./actions";
+import { FechamentoMes } from "./FechamentoMes";
+import { lerCaixa } from "@/lib/caixa";
+import { lerDepositos, montarFechamento } from "@/lib/financeiro/fechamento";
 import { Acumulado, BarrasPorDia, BarrasSimples, Legenda } from "./Graficos";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +27,7 @@ function vizinho(mes: string, passo: number) {
 export default async function FinanceiroPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mes?: string; origem?: string; dia?: string; atualizar?: string; tp?: string; novos?: string }>;
+  searchParams: Promise<{ mes?: string; origem?: string; dia?: string; atualizar?: string; tp?: string; novos?: string; dep?: string }>;
 }) {
   await exigirAdmin();
   const sp = await searchParams;
@@ -35,7 +38,7 @@ export default async function FinanceiroPage({
   if (!financeiroAtivo()) {
     return <Aviso texto="Chave do Asaas não configurada no servidor." />;
   }
-  const tp = await totalPassDoMes(mes);
+  const [tp, tpAnterior, caixa, depositos] = await Promise.all([totalPassDoMes(mes), totalPassDoMes(vizinho(mes, -1)), lerCaixa(), lerDepositos()]);
   let dados, anterior;
   try {
     [dados, anterior] = await Promise.all([
@@ -47,6 +50,15 @@ export default async function FinanceiroPage({
     return <Aviso texto="O Asaas não respondeu agora. Toque em Atualizar daqui a pouco." mes={mes} />;
   }
   const { resumo: r, saldo } = dados;
+  const fechamento = montarFechamento({
+    mes,
+    asaas: r,
+    lancamentos: caixa.lancamentos,
+    depositos,
+    previstoReferente: tpAnterior.previsto,
+    previstoDoMes: tp.previsto,
+    checkinsDoMes: tp.checkins,
+  });
   const aReceber = r.aReceber.reduce((t, a) => t + a.valor, 0);
   const vencido = r.vencidos.reduce((t, a) => t + a.valor, 0);
   const caiu = r.caiuNaConta + r.antecipacaoLiquida;
@@ -72,9 +84,9 @@ export default async function FinanceiroPage({
           <ChevronRight className="h-5 w-5" />
         </Link>
       </div>
-      <p className="mt-2 text-center text-sm text-zinc-500">
-        Só o que passa pelo Asaas. Dinheiro e maquininha ficam no grupo Caixa Caiçara.
-      </p>
+      <FechamentoMes f={fechamento} msg={sp.dep} />
+
+      <h2 className="mt-8 font-heading text-2xl font-black uppercase">Asaas em detalhe</h2>
 
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Numero rotulo="Pago no mês" valor={r.pago} sub={`${r.pagamentos.length} pagamentos`} destaque />

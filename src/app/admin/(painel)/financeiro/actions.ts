@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirAdmin } from "@/lib/admin-auth";
+import { dataValida, valorValido } from "@/lib/caixa";
+import { apagarDeposito, gravarDeposito } from "@/lib/financeiro/fechamento";
 import { checkinsDaPlanilha, importarCheckins, lerXlsx } from "@/lib/financeiro/totalpass";
 
 /** Planilha de tokens da TotalPass (.xlsx). Importar de novo não duplica. */
@@ -22,4 +24,23 @@ export async function importarTotalPassAction(form: FormData): Promise<void> {
   }
   revalidatePath("/admin/financeiro");
   voltar(`tp=ok&novos=${resultado.novos}`);
+}
+
+/** Depósito da TotalPass que caiu no dia 20 (até o Inter estar conectado, digitado aqui). */
+export async function depositoTotalPassAction(form: FormData): Promise<void> {
+  await exigirAdmin();
+  const mes = String(form.get("mes") ?? "");
+  if (!/^\d{4}-\d{2}$/.test(mes)) redirect("/admin/financeiro");
+  const voltar = (qs: string) => redirect(`/admin/financeiro?mes=${mes}&${qs}#fechamento`);
+  if (form.get("apagar")) {
+    await apagarDeposito(mes);
+    revalidatePath("/admin/financeiro");
+    voltar("dep=apagado");
+  }
+  const valor = valorValido(form.get("valor"));
+  const data = dataValida(form.get("data")) ?? `${mes}-20`;
+  if (!valor || !data.startsWith(mes)) voltar("dep=erro");
+  await gravarDeposito(mes, valor as number, data);
+  revalidatePath("/admin/financeiro");
+  voltar("dep=ok");
 }
