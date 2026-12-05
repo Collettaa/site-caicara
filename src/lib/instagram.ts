@@ -54,6 +54,8 @@ export interface Regras {
   comentarios: Gatilho[];
   directs: RespostaDirect[];
   avisarMarcacao: boolean;
+  // Resposta escrita pela IA para comentário sem palavra-chave. Começa em ensaio.
+  respostaIA?: { modo: "desligado" | "ensaio" | "ligado"; instrucoes?: string };
 }
 
 const WHATS = "https://wa.me/5513920013547";
@@ -88,7 +90,46 @@ export const regrasPadrao = (): Regras => ({
     },
   ],
   avisarMarcacao: true,
+  respostaIA: { modo: "ensaio" },
 });
+
+// ---------------- resposta coerente (IA) ----------------
+
+export interface DecisaoIA {
+  acao: "responder" | "avisar" | "pular";
+  texto?: string;
+}
+
+export const promptResposta = (comentario: string, legenda: string, extra = "") =>
+  [
+    "Você responde comentários no Instagram da Caiçara Fit, box de cross, funcional e beach sports em São Vicente/SP.",
+    'Voz: direta, informal, calorosa, jeito de praia e de bairro. Fala "você". Comunidade e treino que cabe na vida real.',
+    "Regras:",
+    "- Resposta curta: 1 frase, no máximo 140 caracteres, no máximo 1 emoji (💛 de preferência). Português do Brasil.",
+    "- Coerente com o comentário e com o post. Elogio: agradece de um jeito específico. Marcou amigo: chama os dois pra treinar.",
+    "  Só emoji: responde com carinho curto. Pergunta simples: responde se a resposta está na legenda; se não, convida pro direct.",
+    "- Nunca fale preço, valor, desconto ou promessa de corpo/emagrecimento. Nunca invente horário, data ou evento que não está na legenda.",
+    '- Reclamação, crítica, assunto sério (saúde, lesão, cobrança), xingamento ou algo que você não sabe: acao "avisar" (o dono responde).',
+    '- Spam, propaganda de outro perfil ou sem sentido: acao "pular".',
+    '- Sem hashtag, sem "Olá", sem assinatura.',
+    extra ? `Orientação do dono: ${extra}` : "",
+    `Legenda do post: <<${legenda.slice(0, 1200)}>>`,
+    `Comentário: <<${comentario.slice(0, 500)}>>`,
+    'Responda só JSON: {"acao":"responder"|"avisar"|"pular","texto":"..."}',
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+// Trava final: o que a IA devolveu só vira resposta se passar aqui.
+export function validarDecisao(bruto: unknown): DecisaoIA {
+  const d = (bruto ?? {}) as Partial<DecisaoIA>;
+  if (d.acao === "pular") return { acao: "pular" };
+  if (d.acao !== "responder") return { acao: "avisar" };
+  const texto = (d.texto ?? "").trim();
+  if (!texto || texto.length > 200) return { acao: "avisar" };
+  if (/r\$|\breais\b|desconto|promo[cç][aã]o|emagre|#/i.test(texto)) return { acao: "avisar" };
+  return { acao: "responder", texto };
+}
 
 // ---------------- funções puras (testadas) ----------------
 
@@ -361,15 +402,62 @@ async function nomeDe(igsid: string): Promise<string> {
 interface Comentario {
   id: string;
   text?: string;
+  parent_id?: string;
   from?: { id?: string; username?: string };
   media?: { id?: string };
+}
+
+async function legendaDo(mediaId?: string): Promise<string> {
+  if (!mediaId) return "";
+  try {
+    const r = await graph("GET", mediaId, { fields: "caption" }, cfg().token);
+    return String(r.caption ?? "");
+  } catch {
+    return "";
+  }
+}
+
+async function decidirComIA(comentario: string, legenda: string, extra?: string): Promise<DecisaoIA> {
+  const chave = process.env.GEMINI_API_KEY;
+  if (!chave) return { acao: "avisar" };
+  const modelo = process.env.IG_IA_MODELO ?? "gemini-2.5-flash";
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: promptResposta(comentario, legenda, extra) }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.7, thinkingConfig: { thinkingBudget: 0 } },
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+    const j = await r.json();
+    const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
+    return validarDecisao(JSON.parse(txt));
+  } catch {
+    return { acao: "avisar" };
+  }
+}
+
+async function comentarioComIA(c: Comentario, regras: Regras): Promise<void> {
+  const cfgIA = regras.respostaIA ?? { modo: "ensaio" as const };
+  if (cfgIA.modo === "desligado" || c.parent_id) return; // só comentário principal, nunca conversa dentro de resposta
+  const d = await decidirComIA(c.text ?? "", await legendaDo(c.media?.id), cfgIA.instrucoes);
+  const base = { tipo: "comentario-ia", comentario: c.id, quem: c.from?.username, texto: c.text, post: c.media?.id, modo: cfgIA.modo, acao: d.acao };
+  if (cfgIA.modo !== "ligado") return registrar({ ...base, responderia: d.texto });
+  try {
+    if (d.acao === "responder" && d.texto) await responderComentario(c.id, d.texto);
+    if (d.acao === "avisar")
+      await avisarGabriel(`💬 Comentário pra você responder no Instagram — @${c.from?.username ?? "alguém"}: "${(c.text ?? "").slice(0, 200)}"`);
+    await registrar({ ...base, resposta: d.texto, enviado: true });
+  } catch (e) {
+    await registrar({ ...base, enviado: false, erro: (e as Error).message });
+  }
 }
 
 async function tratarComentario(c: Comentario, regras: Regras): Promise<void> {
   if (!c.id || !c.text) return;
   if (c.from?.id && c.from.id === process.env.IG_USER_ID) return; // nosso próprio comentário
-  const g = acharGatilho(c.text, regras.comentarios);
-  if (!g) return;
   const jaVisto = await vistos.alterar((v) => {
     if (v.comentarios.includes(c.id)) return true;
     v.comentarios.push(c.id);
@@ -377,6 +465,8 @@ async function tratarComentario(c: Comentario, regras: Regras): Promise<void> {
     return false;
   });
   if (jaVisto) return;
+  const g = acharGatilho(c.text, regras.comentarios);
+  if (!g) return comentarioComIA(c, regras);
   const base = { tipo: "comentario-gatilho", comentario: c.id, quem: c.from?.username, texto: c.text, post: c.media?.id, modo: regras.modo };
   if (regras.modo !== "ligado") return registrar({ ...base, enviaria: g.direct, responderia: g.respostaPublica });
   try {

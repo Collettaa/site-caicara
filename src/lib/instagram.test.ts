@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { acharGatilho, assinaturaValida, contemPalavra, nomeMidiaValido, normalizar, quandoValido, regrasPadrao, vencidos, type PostAgendado } from "./instagram";
+import { acharGatilho, assinaturaValida, contemPalavra, nomeMidiaValido, normalizar, quandoValido, regrasPadrao, vencidos, type PostAgendado, validarDecisao, promptResposta } from "./instagram";
 
 const post = (id: string, quando: string, status: PostAgendado["status"] = "pendente"): PostAgendado => ({
   id, quando, status, tipo: "feed", midias: ["a.jpg"], legenda: "", criadoEm: "2026-12-01T00:00:00Z",
@@ -52,5 +52,27 @@ describe("instagram", () => {
     expect(nomeMidiaValido("dez-08-carrossel-1.jpg")).toBe(true);
     expect(nomeMidiaValido("../senha.jpg")).toBe(false);
     expect(nomeMidiaValido("arte.png")).toBe(false);
+  });
+});
+
+describe("resposta por IA", () => {
+  it("só deixa passar resposta curta e sem preço", () => {
+    expect(validarDecisao({ acao: "responder", texto: "Valeu, galera! 💛" })).toEqual({ acao: "responder", texto: "Valeu, galera! 💛" });
+    expect(validarDecisao({ acao: "responder", texto: "Plano por R$ 150" }).acao).toBe("avisar");
+    expect(validarDecisao({ acao: "responder", texto: "Bora #treino" }).acao).toBe("avisar");
+    expect(validarDecisao({ acao: "responder", texto: "x".repeat(201) }).acao).toBe("avisar");
+    expect(validarDecisao({ acao: "responder" }).acao).toBe("avisar");
+  });
+  it("resposta estranha vira aviso; spam é pulado", () => {
+    expect(validarDecisao(null).acao).toBe("avisar");
+    expect(validarDecisao({ acao: "qualquer" }).acao).toBe("avisar");
+    expect(validarDecisao({ acao: "pular", texto: "oi" })).toEqual({ acao: "pular" });
+  });
+  it("o prompt leva comentário, legenda e orientação", () => {
+    const p = promptResposta("Que treino top", "Treino de sábado na praia", "fala de Natal");
+    expect(p).toContain("<<Que treino top>>");
+    expect(p).toContain("<<Treino de sábado na praia>>");
+    expect(p).toContain("Orientação do dono: fala de Natal");
+    expect(promptResposta("a", "b")).not.toContain("Orientação");
   });
 });
