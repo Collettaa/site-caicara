@@ -63,7 +63,7 @@ export const regrasPadrao = (): Regras => ({
   modo: "ensaio",
   comentarios: [
     {
-      palavras: ["treino", "quero", "semana gratis", "eu quero"],
+      palavras: ["treino", "semana gratis"],
       direct:
         "Oi! Aqui é da Caiçara Fit 💛 A primeira semana de aula é grátis pra você conhecer o box. " +
         `Me chama no WhatsApp que a gente escolhe o melhor dia e horário pra você: ${WHATS}`,
