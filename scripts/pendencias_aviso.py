@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Aviso diário das pendências no WhatsApp pessoal do Gabriel (timer na VPS, 7h de São Paulo).
 
-Lê /api/pendencias e manda UMA mensagem pela instância gabs para o próprio número dela.
-Nunca usar a instância caicara: é o número do box, bloqueado pelo Meta em 14/10.
+Lê /api/pendencias e manda UMA notificação pelo ntfy (tópico do vigia). Desde 07/12/2026
+nenhum alerta para o Gabriel sai pelo WhatsApp.
 Sem nada para avisar, não manda. --teste só imprime o texto.
 
 Chave: PENDENCIAS_KEY no ambiente (/root/pendencias/.env, chmod 600).
@@ -46,12 +46,9 @@ def main():
     if "--teste" in sys.argv:
         print(aviso)
         return
-    evo = re.search(r"AUTHENTICATION_API_KEY=(\S+)", Path("/root/evolution.yaml").read_text()).group(1)
-    pedir(
-        f"{EVOLUTION}/message/sendText/{INSTANCIA}",
-        {"apikey": evo},
-        {"number": numero_da_instancia(evo), "text": aviso},
-    )
+    urllib.request.urlopen(urllib.request.Request(
+        "https://ntfy.sh/caicara-vigia-15c91c6674", aviso.encode(),
+        {"Title": "Pendencias do dia", "Tags": "clipboard"}), timeout=30)
     print("enviado")
 
 
