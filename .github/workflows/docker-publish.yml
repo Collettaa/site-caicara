@@ -29,3 +29,6 @@ jobs:
           context: .
           push: true
           tags: ghcr.io/collettaa/site-caicara:latest
+          # Sem isso a Loja some do menu (ver Dockerfile).
+          build-args: |
+            LOJA_NO_MENU=1
