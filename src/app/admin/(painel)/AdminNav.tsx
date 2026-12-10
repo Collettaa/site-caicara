@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/admin/contas", label: "Contas" },
   { href: "/admin/parcelados", label: "Parcelados" },
   { href: "/admin/pendencias", label: "Pendências" },
+  { href: "/admin/assinaturas", label: "Assinaturas" },
   { href: "/admin/automacoes", label: "Automações" },
   { href: "/admin", label: "Pedidos" },
   { href: "/admin/encomendas", label: "Encomendas" },
