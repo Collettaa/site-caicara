@@ -13,7 +13,10 @@ export async function HomeBlogSection() {
     <section className="bg-concreto py-20 sm:py-24">
       <div className="container">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <h2 className="font-heading text-[clamp(2.4rem,5vw,4rem)] uppercase leading-[0.92]">Pra ler antes do primeiro treino</h2>
+          <h2 className="titulo-arte">
+            <span className="fina text-[clamp(1.8rem,4vw,2.8rem)]">Pra ler antes do</span>
+            <span className="forte text-[clamp(2.6rem,6vw,4.5rem)]">primeiro treino</span>
+          </h2>
           <Link href="/blog" className="font-bold underline decoration-2 underline-offset-4 hover:text-zinc-600">
             Todos os textos do blog
           </Link>

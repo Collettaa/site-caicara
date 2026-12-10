@@ -7,7 +7,10 @@ export function QuadroHorarios() {
       <div className="container">
         <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
           <div>
-            <h2 className="font-heading text-[clamp(2.6rem,6vw,4.75rem)] uppercase leading-[0.92]">Horários</h2>
+            <h2 className="titulo-arte">
+              <span className="fina text-[clamp(2rem,4.5vw,3.2rem)] text-caicara-yellow">Escolhe o seu</span>
+              <span className="forte text-[clamp(3rem,7vw,5.5rem)]">horário</span>
+            </h2>
             <p className="texto mt-4 text-lg leading-relaxed text-white/85">
               É a grade que está no quadro do box. Escolhe o horário e avisa no WhatsApp qual dia você vem.
             </p>

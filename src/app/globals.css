@@ -303,3 +303,188 @@ body {
 .texto {
   max-width: 62ch;
 }
+
+/* ---------- Kit das artes do Instagram, adaptado para o site (marca/artes.css) ---------- */
+
+/* Título das artes: linha fina condensada + linha pesada, condensada e itálica. */
+.titulo-arte {
+  font-family: var(--font-archivo), sans-serif;
+  text-transform: uppercase;
+  line-height: 0.9;
+}
+
+.titulo-arte .fina {
+  display: block;
+  font-weight: 400;
+  font-stretch: 75%;
+  letter-spacing: -0.005em;
+}
+
+.titulo-arte .forte {
+  display: block;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 70%;
+  letter-spacing: -0.02em;
+}
+
+/* Papel creme quadriculado (MOLDURA) e papel amarelo. */
+.papel-creme {
+  background-color: #f1ecdf;
+  background-image:
+    linear-gradient(rgba(17, 17, 17, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(17, 17, 17, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.papel-amarelo {
+  background-color: #f8d808;
+  background-image:
+    linear-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(17, 17, 17, 0.08) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Pôster dobrado: vincos finos em cruz por cima da seção. */
+.vincos {
+  position: relative;
+}
+
+.vincos::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(255, 255, 255, 0.10) 50%, rgba(0, 0, 0, 0.18) calc(50% + 1px), transparent calc(50% + 3px)),
+    linear-gradient(180deg, transparent calc(48% - 1px), rgba(255, 255, 255, 0.08) 48%, rgba(0, 0, 0, 0.16) calc(48% + 1px), transparent calc(48% + 3px));
+}
+
+.grao-forte::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+  background-image: url("/images/site/textura-grao.webp");
+  background-size: 256px;
+}
+
+/* Papel rasgado na borda de cima da seção: duas camadas, fibra creme e depois a cor. */
+.rasgo {
+  position: relative;
+}
+
+.rasgo::before,
+.rasgo::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 26px;
+  bottom: 100%;
+  pointer-events: none;
+  clip-path: polygon(0 100%, 0.0% 32%, 1.7% 68%, 3.7% 26%, 4.6% 23%, 5.6% 72%, 6.4% 55%, 7.3% 35%, 8.6% 81%, 10.2% 11%, 11.2% 22%, 13.2% 79%, 15.1% 80%, 16.9% 91%, 18.8% 32%, 20.7% 51%, 22.6% 58%, 23.8% 41%, 25.1% 37%, 25.9% 80%, 27.8% 94%, 29.5% 57%, 31.3% 21%, 33.0% 48%, 33.9% 27%, 35.3% 32%, 36.6% 61%, 37.9% 21%, 39.3% 30%, 40.2% 27%, 41.4% 16%, 43.1% 91%, 44.3% 71%, 46.4% 14%, 47.2% 79%, 49.1% 64%, 50.0% 45%, 52.0% 85%, 53.9% 27%, 55.8% 42%, 57.6% 22%, 59.7% 61%, 61.5% 28%, 63.1% 59%, 64.6% 41%, 66.4% 39%, 67.5% 24%, 69.2% 20%, 70.1% 16%, 71.7% 57%, 73.2% 13%, 74.5% 39%, 75.3% 10%, 77.5% 20%, 78.5% 33%, 80.1% 17%, 81.5% 41%, 83.4% 10%, 84.5% 52%, 86.7% 54%, 88.0% 67%, 89.1% 13%, 90.5% 87%, 92.3% 32%, 94.0% 82%, 95.0% 60%, 96.2% 31%, 97.2% 27%, 98.4% 13%, 99.6% 17%, 100% 60%, 100% 100%);
+}
+
+.rasgo::before {
+  background: #f1ecdf;
+  transform: translateY(3px) scaleY(1.15);
+}
+
+.rasgo::after {
+  background: inherit;
+}
+
+/* Pessoa recortada com borda de adesivo (figurinha) e sombra. */
+.adesivo {
+  filter:
+    drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff)
+    drop-shadow(10px 14px 0 rgba(0, 0, 0, 0.28));
+}
+
+.adesivo-am {
+  filter:
+    drop-shadow(5px 0 0 #f8d808) drop-shadow(-5px 0 0 #f8d808) drop-shadow(0 5px 0 #f8d808) drop-shadow(0 -5px 0 #f8d808)
+    drop-shadow(10px 14px 0 rgba(0, 0, 0, 0.35));
+}
+
+/* Fita crepe escrita à mão. */
+.crepe {
+  display: inline-block;
+  padding: 0.35em 0.9em 0.3em;
+  background: rgba(236, 226, 196, 0.92);
+  color: #1b1b1b;
+  font-family: var(--font-marker-hand), cursive;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+  -webkit-mask: linear-gradient(90deg, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
+  mask: linear-gradient(90deg, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
+}
+
+/* Caixa de texto torta (preta, creme ou amarela). */
+.caixa {
+  display: inline-block;
+  padding: 0.9rem 1.1rem;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.25);
+}
+
+.caixa-preta {
+  background: #111111;
+  color: #fff;
+}
+
+.caixa-creme {
+  background: #f1ecdf;
+  color: #111111;
+}
+
+/* Polaroide com fita crepe em cima. */
+.polaroide {
+  position: relative;
+  background: #fff;
+  padding: 0.6rem 0.6rem 0;
+  box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.35);
+}
+
+.polaroide figcaption,
+.polaroide .legenda {
+  font-family: var(--font-marker-hand), cursive;
+  padding: 0.55rem 0.2rem 0.7rem;
+  font-size: 1.05rem;
+  color: #1b1b1b;
+}
+
+.polaroide .crepe-topo {
+  position: absolute;
+  top: -0.8rem;
+  left: 50%;
+  width: 5.5rem;
+  height: 1.6rem;
+  transform: translateX(-50%) rotate(-3deg);
+  background: rgba(236, 226, 196, 0.9);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.1);
+}
+
+/* Bilhete de recado (avaliações). */
+.bilhete {
+  position: relative;
+  background: #fffdf6;
+  padding: 1.6rem 1.4rem 1.3rem;
+  box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.35);
+}
+
+/* Faixa de texto com estrelinha entre as palavras. */
+.faixa {
+  display: flex;
+  gap: 1.1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  font-family: var(--font-archivo), sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 70%;
+  text-transform: uppercase;
+}

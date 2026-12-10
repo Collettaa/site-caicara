@@ -15,9 +15,12 @@ const anton = Anton({
   display: "swap",
 });
 
+// Archivo com largura variável e itálico: é o título das artes do Instagram (fino + condensado pesado itálico).
 const archivo = Archivo({
   variable: "--font-archivo",
   subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["wdth"],
   display: "swap",
 });
 
@@ -33,11 +36,11 @@ const marker = Permanent_Marker({
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.siteUrl),
   title: {
-    default: "Caiçara Fit | Cross, Hybrid e futevôlei em São Vicente. 1ª semana grátis",
+    default: "Box de cross e academia em São Vicente | Caiçara Fit",
     template: "%s | Caiçara Fit",
   },
   description:
-    "Box de cross, Hybrid (treino estilo Hyrox) e futevôlei no Centro de São Vicente, desde 2015. Turmas das 6h às 20h30, coach adaptando cada movimento e a primeira semana grátis.",
+    "Cross, funcional e Hybrid (estilo Hyrox) no Centro de São Vicente desde 2015. Aula experimental grátis: a 1ª semana é por nossa conta. 4,9 no Google.",
   applicationName: siteConfig.name,
   category: "fitness",
   keywords: [
@@ -50,6 +53,7 @@ export const metadata: Metadata = {
     "futevôlei São Vicente",
     "vôlei de praia São Vicente",
     "aula experimental grátis São Vicente",
+    "treino para iniciante São Vicente",
     "Caiçara Fit",
     "Baixada Santista",
   ],
@@ -61,7 +65,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "pt_BR",
     url: "/",
-    title: "Caiçara Fit | Seu box na praia, em São Vicente",
+    title: "Caiçara Fit | Box de cross em São Vicente",
     description:
       "Cross, Hybrid e futevôlei no Centro de São Vicente. Primeira semana grátis no cross e no Hybrid.",
     siteName: siteConfig.name,
@@ -76,7 +80,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Caiçara Fit | Seu box na praia, em São Vicente",
+    title: "Caiçara Fit | Box de cross em São Vicente",
     description: "Cross, Hybrid e futevôlei no Centro de São Vicente. Primeira semana grátis.",
     images: [siteConfig.heroImage],
   },

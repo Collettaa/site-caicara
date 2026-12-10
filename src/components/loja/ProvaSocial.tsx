@@ -8,7 +8,7 @@ export function ProvaSocial() {
           <Star key={i} className="h-4 w-4 fill-current" />
         ))}
       </span>
-      Nota 4,9 no Google, com mais de 100 avaliações do box.
+      Nota 4,9 no Google, com 95 avaliações de quem treina no box.
     </p>
   );
 }

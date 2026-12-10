@@ -18,6 +18,8 @@ export const siteConfig = {
   googleMapsUrl:
     "https://www.google.com/maps/search/?api=1&query=Cai%C3%A7ara%20Fit%20S%C3%A3o%20Vicente&query_place_id=ChIJAQBsHr0czpQR9Qu0l187v9A",
   googleRating: "4,9",
+  // Lido no Google Maps em 10/12/2026.
+  googleReviewsCount: 95,
   foundedYear: 2015,
   googleReviewUrl: process.env.GOOGLE_PLACE_ID
     ? `https://search.google.com/local/writereview?placeid=${process.env.GOOGLE_PLACE_ID}`

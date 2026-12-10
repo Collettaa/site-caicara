@@ -11,9 +11,12 @@ export function HomeEventsShowcase() {
       <div className="container">
         <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
           <div>
-            <h2 className="font-heading text-[clamp(2.6rem,6vw,4.75rem)] uppercase leading-[0.92]">O treino também sai pra rua</h2>
+            <h2 className="titulo-arte">
+              <span className="fina text-[clamp(2rem,4.5vw,3.2rem)]">O treino também</span>
+              <span className="forte text-[clamp(3rem,7vw,5.5rem)]">sai pra rua</span>
+            </h2>
             <p className="texto mt-4 text-lg leading-relaxed text-zinc-700">
-              Aulão na praia, Hyrox Day na orla, aulão de corrida. Aluno e quem ainda não é aluno treinam junto.
+              Aulão na praia, Corrida 5KM, Hyrox Day e WOD de Natal. Aluno traz amigo e todo mundo treina junto.
             </p>
           </div>
           <Link href="/eventos" className="btn btn-contorno w-fit">

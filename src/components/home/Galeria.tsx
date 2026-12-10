@@ -13,6 +13,8 @@ export type FotoGaleria = {
 };
 
 /** Mosaico de fotos reais. Clique abre a foto grande; setas do teclado passam; Esc fecha. */
+const GIROS = ["-rotate-2", "rotate-1", "-rotate-1", "rotate-2", "rotate-1", "-rotate-2"];
+
 export function Galeria({ fotos }: { fotos: FotoGaleria[] }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [aberta, setAberta] = useState<number | null>(null);
@@ -51,26 +53,26 @@ export function Galeria({ fotos }: { fotos: FotoGaleria[] }) {
 
   return (
     <>
-      <ul className="columns-2 gap-3 sm:gap-4 lg:columns-3">
+      {/* Colagem de polaroides com fita crepe, como nas artes do Instagram. */}
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-8 sm:gap-y-12 lg:grid-cols-4">
         {fotos.map((f, i) => (
-          <li key={f.src} className="mb-3 break-inside-avoid sm:mb-4">
+          <li key={f.src} className={`${GIROS[i % GIROS.length]} motion-reduce:rotate-0`}>
             <button
               type="button"
               onClick={() => abrir(i)}
-              className="group relative block w-full overflow-hidden bg-concreto"
+              className="polaroide group block w-full text-left transition-transform duration-200 hover:z-10 hover:scale-[1.04] hover:rotate-0 motion-reduce:transition-none"
               aria-label={`Ampliar foto: ${f.legenda}`}
             >
+              {i % 3 === 0 ? <span className="crepe-topo" aria-hidden /> : null}
               <Image
                 src={f.src}
                 alt={f.alt}
                 width={f.largura}
                 height={f.altura}
-                sizes="(max-width: 1024px) 50vw, 33vw"
-                className="h-auto w-full transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                sizes="(max-width: 1024px) 45vw, 22vw"
+                className="aspect-[4/5] w-full object-cover"
               />
-              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2 pt-8 text-left text-sm font-semibold text-white">
-                {f.legenda}
-              </span>
+              <span className="legenda block">{f.legenda}</span>
             </button>
           </li>
         ))}
