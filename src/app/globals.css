@@ -3,14 +3,20 @@
 
 @theme inline {
   --color-background: #ffffff;
-  --color-foreground: #171717;
+  --color-foreground: #111111;
 
-  --color-caicara-yellow: #ffc107;
-  --color-caicara-yellow-light: #ffd54f;
-  --color-caicara-yellow-dark: #ffa000;
+  /* Marca: amarelo + preto. Âmbar no hover, concreto nas superfícies claras, mural = verde-água das paredes do box. */
+  --color-caicara-yellow: #f8d808;
+  --color-caicara-yellow-light: #fbe75c;
+  --color-caicara-yellow-dark: #8a7400;
+  --color-ambar: #f8b808;
+  --color-preto: #111111;
+  --color-concreto: #e4e4e4;
+  --color-mural: #1d5f66;
 
-  --font-sans: var(--font-inter);
-  --font-heading: var(--font-oswald);
+  --font-sans: var(--font-archivo);
+  --font-heading: var(--font-anton);
+  --font-marker: var(--font-marker-hand);
 }
 
 html {
@@ -147,15 +153,15 @@ body {
 }
 
 .etiqueta-preco {
-  font-family: var(--font-oswald), sans-serif;
-  font-weight: 700;
+  font-family: var(--font-heading), sans-serif;
+  font-weight: 400;
   font-size: 2.25rem;
   line-height: 1;
   letter-spacing: -0.01em;
 }
 
 .etiqueta-nota {
-  font-family: var(--font-marker), cursive;
+  font-family: var(--font-marker-hand), cursive;
   font-size: 0.95rem;
   line-height: 1.2;
 }
@@ -186,4 +192,114 @@ body {
 /* Na faixa preta o cordão é branco, senão some. */
 .loja-escuro .etiqueta-cordao {
   background: #fff;
+}
+
+/* ---------- Site público ---------- */
+
+:focus-visible {
+  outline: 3px solid #111111;
+  outline-offset: 3px;
+}
+
+.no-escuro :focus-visible {
+  outline-color: #f8d808;
+}
+
+/* Fita torcida amarela: a assinatura da marca, uma por página. */
+.fita {
+  background: #f8d808;
+  color: #111111;
+  transform: rotate(-2deg);
+  box-shadow: 0 10px 0 -4px rgba(0, 0, 0, 0.35);
+  -webkit-mask: linear-gradient(90deg, transparent 0, #000 0.6rem, #000 calc(100% - 0.6rem), transparent 100%);
+  mask: linear-gradient(90deg, transparent 0, #000 0.6rem, #000 calc(100% - 0.6rem), transparent 100%);
+}
+
+/* Botões: retos, pesados, com sombra dura (cara de placa, não de app). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0 1.6rem;
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+  border: 2px solid #111111;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-amarelo {
+  background: #f8d808;
+  color: #111111;
+  box-shadow: 4px 4px 0 #111111;
+}
+
+.no-escuro .btn-amarelo {
+  border-color: #f8d808;
+  box-shadow: 4px 4px 0 rgba(255, 255, 255, 0.85);
+}
+
+.btn-amarelo:hover {
+  background: #f8b808;
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 #111111;
+}
+
+.btn-contorno {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+
+.btn-contorno:hover {
+  background: #111111;
+  color: #ffffff;
+  border-color: #111111;
+}
+
+.no-escuro .btn-contorno:hover {
+  background: #ffffff;
+  color: #111111;
+  border-color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Quadro branco do box: a grade escrita a pincel. */
+.quadro {
+  background:
+    radial-gradient(120% 80% at 20% 0%, rgba(255, 255, 255, 0.9), transparent 60%),
+    linear-gradient(180deg, #fbfbf9, #eeeeea);
+  border: 12px solid #2b2b2b;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 18px 0 -8px rgba(0, 0, 0, 0.25);
+}
+
+.pincel {
+  font-family: var(--font-marker-hand), cursive;
+}
+
+/* Grão leve de papel por cima das faixas escuras. */
+.grao {
+  position: relative;
+}
+
+.grao::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.texto {
+  max-width: 62ch;
 }

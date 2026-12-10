@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Oswald } from "next/font/google";
+import { Anton, Archivo, Permanent_Marker } from "next/font/google";
 import Script from "next/script";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
@@ -8,38 +8,48 @@ import { Footer } from "@/components/layout/Footer";
 import { LocalBusinessSchema } from "@/components/seo/LocalBusinessSchema";
 import { siteConfig } from "@/lib/site";
 
-const inter = Inter({
-  variable: "--font-inter",
+const anton = Anton({
+  variable: "--font-anton",
+  weight: "400",
   subsets: ["latin"],
   display: "swap",
 });
 
-const oswald = Oswald({
-  variable: "--font-oswald",
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
   display: "swap",
+});
+
+// Letra de pincel: só no quadro de horários e nas notas da loja. Não precisa de preload.
+const marker = Permanent_Marker({
+  variable: "--font-marker-hand",
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.siteUrl),
   title: {
-    default: "Caiçara Fit | Academia de Crosstraining e Treino Funcional em São Vicente",
+    default: "Caiçara Fit | Cross, Hybrid e futevôlei em São Vicente. 1ª semana grátis",
     template: "%s | Caiçara Fit",
   },
-  description: "Mais que uma academia em São Vicente. A Caiçara Fit oferece crosstraining, treino funcional e beach sports para você evoluir com constância.",
+  description:
+    "Box de cross, Hybrid (treino estilo Hyrox) e futevôlei no Centro de São Vicente, desde 2015. Turmas das 6h às 20h30, coach adaptando cada movimento e a primeira semana grátis.",
   applicationName: siteConfig.name,
   category: "fitness",
   keywords: [
     "academia em São Vicente",
-    "academia em São Vicente SP",
-    "box de crosstraining em São Vicente",
-    "crosstraining são vicente",
-    "cross são vicente",
-    "crosstraining são vicente",
-    "treino funcional são vicente",
-    "beach sports são vicente",
-    "futevolei são vicente",
-    "beach tennis são vicente",
+    "box de cross em São Vicente",
+    "crosstraining São Vicente",
+    "treino funcional São Vicente",
+    "Hyrox São Vicente",
+    "treino Hybrid São Vicente",
+    "futevôlei São Vicente",
+    "vôlei de praia São Vicente",
+    "aula experimental grátis São Vicente",
     "Caiçara Fit",
     "Baixada Santista",
   ],
@@ -51,24 +61,23 @@ export const metadata: Metadata = {
     type: "website",
     locale: "pt_BR",
     url: "/",
-    title: "Caiçara Fit | Academia, crosstraining e funcional em São Vicente",
+    title: "Caiçara Fit | Seu box na praia, em São Vicente",
     description:
-      "A melhor academia de crosstraining e funcional em São Vicente. Acolhimento real, eventos e rotina pensada para a sua evolução.",
+      "Cross, Hybrid e futevôlei no Centro de São Vicente. Primeira semana grátis no cross e no Hybrid.",
     siteName: siteConfig.name,
     images: [
       {
         url: siteConfig.heroImage,
-        width: 1200,
-        height: 630,
-        alt: "Alunos da Caiçara Fit treinando em São Vicente",
+        width: 1600,
+        height: 1067,
+        alt: "Galera da Caiçara Fit reunida na orla de São Vicente depois do treino",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Caiçara Fit | Academia e Crosstraining em São Vicente",
-    description:
-      "Academia com crosstraining, treino funcional, beach sports e eventos em São Vicente.",
+    title: "Caiçara Fit | Seu box na praia, em São Vicente",
+    description: "Cross, Hybrid e futevôlei no Centro de São Vicente. Primeira semana grátis.",
     images: [siteConfig.heroImage],
   },
   robots: {
@@ -95,19 +104,22 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${inter.variable} ${oswald.variable} h-full antialiased scroll-smooth`}
+      className={`${anton.variable} ${archivo.variable} ${marker.variable} h-full antialiased`}
     >
-      <Script
-        id="adsbygoogle-init"
-        strategy="beforeInteractive"
-        crossOrigin="anonymous"
-        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${siteConfig.adsensePublisherId}`}
-      />
-      <body className="flex min-h-full flex-col bg-white font-sans text-zinc-900">
+      <body className="flex min-h-full flex-col bg-white font-sans text-[17px] text-preto">
+        <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:bg-caicara-yellow focus:px-4 focus:py-2 focus:font-bold">
+          Pular para o conteúdo
+        </a>
         <LocalBusinessSchema />
         <Header />
-        <main className="flex flex-1 flex-col mt-6">{children}</main>
+        <main id="conteudo" className="flex flex-1 flex-col">{children}</main>
         <Footer />
+        <Script
+          id="adsbygoogle-init"
+          strategy="lazyOnload"
+          crossOrigin="anonymous"
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${siteConfig.adsensePublisherId}`}
+        />
         {process.env.NEXT_PUBLIC_GA_ID && <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />}
       </body>
     </html>

@@ -1,7 +1,8 @@
 import { getPostBySlug, getBlogPosts } from "@/lib/blog";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Calendar } from "lucide-react";
+import { ArrowLeft, MessageCircle } from "lucide-react";
+import { siteConfig } from "@/lib/site";
 import Link from "next/link";
 import { Metadata } from "next";
 
@@ -37,11 +38,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       publishedTime: post.meta.date,
       siteName: "Caiçara Fit",
       locale: "pt_BR",
+      images: [{ url: siteConfig.heroImage, alt: "Galera da Caiçara Fit na orla de São Vicente" }],
     },
     twitter: {
       card: "summary_large_image",
       title: post.meta.title,
       description: post.meta.description,
+      images: [siteConfig.heroImage],
     },
   };
 }
@@ -62,9 +65,18 @@ export default async function BlogPostPage({ params }: Props) {
       headline: post.meta.title,
       description: post.meta.description,
       datePublished: post.meta.date,
+      dateModified: post.meta.date,
+      image: `${siteConfig.siteUrl}${siteConfig.heroImage}`,
+      mainEntityOfPage: `${siteConfig.siteUrl}/blog/${resolvedParams.slug}`,
       author: {
         "@type": "Organization",
         name: "Caiçara Fit",
+        url: siteConfig.siteUrl,
+      },
+      publisher: {
+        "@type": "Organization",
+        name: "Caiçara Fit",
+        logo: { "@type": "ImageObject", url: `${siteConfig.siteUrl}/images/logo.png` },
       },
     },
     {
@@ -78,65 +90,51 @@ export default async function BlogPostPage({ params }: Props) {
     },
   ];
 
+  const data = new Date(`${post.meta.date}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+
   return (
-    <article className="container py-20 max-w-3xl">
+    <article className="pb-20">
       {schemas.map((schema, i) => (
-        <script
-          key={i}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
+        <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       ))}
-      
-      <Link href="/blog" className="inline-flex items-center text-sm font-medium text-gray-500 hover:text-caicara-yellow mb-10 transition-colors">
-        <ArrowLeft className="mr-2 h-4 w-4" /> Voltar para o Blog
-      </Link>
-      
-      <header className="mb-12">
-        <div className="flex items-center gap-3 text-sm text-gray-500 mb-6 font-medium uppercase tracking-wider">
-          <span className="bg-yellow-50 text-caicara-yellow-dark px-3 py-1 rounded-md">{post.meta.category}</span>
-          <span className="flex items-center"><Calendar className="w-4 h-4 mr-2"/> {new Date(post.meta.date).toLocaleDateString('pt-BR')}</span>
+
+      <header className="no-escuro grao bg-preto py-14 text-white sm:py-20">
+        <div className="container max-w-4xl">
+          <Link href="/blog" className="inline-flex items-center gap-2 font-semibold text-white/70 hover:text-caicara-yellow">
+            <ArrowLeft className="h-4 w-4" aria-hidden /> Blog
+          </Link>
+          <p className="mt-8 font-semibold text-caicara-yellow">
+            {post.meta.category}, {data}
+          </p>
+          <h1 className="mt-3 font-heading text-[clamp(2.4rem,6vw,4.5rem)] uppercase leading-[0.95]">{post.meta.title}</h1>
+          <p className="texto mt-5 text-xl leading-relaxed text-white/80">{post.meta.description}</p>
         </div>
-        <h1 className="text-4xl sm:text-6xl font-serif font-normal text-gray-900 mb-6 tracking-tight leading-tight">
-          {post.meta.title}
-        </h1>
-        <p className="text-xl text-gray-600 font-light leading-relaxed">
-          {post.meta.description}
-        </p>
       </header>
 
-      <div className="prose prose-lg prose-gray max-w-none prose-headings:font-serif prose-headings:font-normal prose-headings:tracking-tight prose-a:text-caicara-yellow-dark prose-a:no-underline hover:prose-a:underline">
-        <MDXRemote source={post.content} />
-      </div>
-
-      {/* CTA de engajamento no final do artigo */}
-      <aside className="mt-16 rounded-2xl border border-zinc-200 bg-zinc-50 p-8 text-center">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-500">
-          Gostou do conteúdo?
-        </p>
-        <h3 className="mt-3 text-2xl font-bold text-zinc-900">
-          Venha conhecer a Caiçara Fit pessoalmente.
-        </h3>
-        <p className="mx-auto mt-3 max-w-md text-zinc-600">
-          Agende uma aula experimental e sinta na prática o que a gente escreve aqui no blog.
-        </p>
-        <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <a
-            href="https://api.whatsapp.com/send?phone=5513920013547&text=Olá! Li um artigo do blog e gostaria de agendar minha aula experimental!"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center rounded-full bg-caicara-yellow px-6 py-3 text-sm font-bold uppercase tracking-[0.12em] text-black transition-transform hover:-translate-y-0.5"
-          >
-            Agendar aula experimental
-          </a>
-          <Link
-            href="/blog"
-            className="inline-flex items-center text-sm font-bold uppercase tracking-[0.12em] text-zinc-700 transition-colors hover:text-caicara-yellow-dark"
-          >
-            Ver mais artigos
-          </Link>
+      <div className="container mt-12 max-w-3xl">
+        <div className="prose prose-lg max-w-none prose-headings:font-heading prose-headings:font-normal prose-headings:uppercase prose-headings:leading-tight prose-h2:text-4xl prose-h3:text-2xl prose-a:font-semibold prose-a:text-preto prose-a:decoration-caicara-yellow prose-a:decoration-2 prose-a:underline-offset-4 prose-strong:text-preto">
+          <MDXRemote source={post.content} />
         </div>
-      </aside>
+
+        <aside className="mt-16 bg-caicara-yellow p-8 sm:p-10">
+          <h2 className="font-heading text-4xl uppercase leading-none">Quer sentir na prática?</h2>
+          <p className="texto mt-3 text-lg">A primeira semana no cross e no Hybrid é grátis. É só mandar mensagem e escolher o horário.</p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a
+              href="https://api.whatsapp.com/send?phone=5513920013547&text=Oi! Li um texto do blog e quero marcar minha semana grátis."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn bg-preto text-white shadow-[4px_4px_0_#fff] hover:bg-zinc-800"
+            >
+              <MessageCircle className="h-5 w-5" aria-hidden />
+              Marcar minha semana grátis
+            </a>
+            <Link href="/blog" className="font-bold underline underline-offset-4">
+              Ler outro texto
+            </Link>
+          </div>
+        </aside>
+      </div>
     </article>
   );
 }

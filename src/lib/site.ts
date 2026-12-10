@@ -2,19 +2,23 @@ export const siteConfig = {
   name: "Caiçara Fit",
   siteUrl: "https://caicara.store",
   adsensePublisherId: "ca-pub-9835692283497091",
-  heroImage: "/images/hero-group.jpg",
+  heroImage: "/images/site/praia-galera.jpg",
   instagramUrl: "https://instagram.com/caicarafit013",
   instagramHandle: "@caicarafit013",
   phoneDisplay: "(13) 92001-3547",
   phoneE164: "+5513920013547",
   description:
-    "Academia e box de CrossFit em São Vicente com treino funcional, beach sports, futevôlei e beach tennis em uma rotina acolhedora para quem quer evoluir com constância.",
+    "Box de cross, Hybrid (treino estilo Hyrox) e futevôlei no Centro de São Vicente, desde 2015. Coach adaptando cada movimento e a primeira semana grátis no cross e no Hybrid.",
   whatsappUrl:
     "https://api.whatsapp.com/send?phone=5513920013547&text=Olá! Gostaria de falar com a Caiçara Fit.",
   trialWhatsappUrl:
-    "https://api.whatsapp.com/send?phone=5513920013547&text=Olá! Gostaria de agendar minha aula experimental!",
+    "https://api.whatsapp.com/send?phone=5513920013547&text=Oi! Vi o site e quero marcar minha semana grátis na Caiçara.",
+  beachTrialWhatsappUrl:
+    "https://api.whatsapp.com/send?phone=5513920013547&text=Oi! Vi o site e quero marcar minha aula grátis de futevôlei/vôlei de praia.",
   googleMapsUrl:
-    "https://www.google.com/maps/search/?api=1&query=Cai%C3%A7ara%20Fit%20S%C3%A3o%20Vicente",
+    "https://www.google.com/maps/search/?api=1&query=Cai%C3%A7ara%20Fit%20S%C3%A3o%20Vicente&query_place_id=ChIJAQBsHr0czpQR9Qu0l187v9A",
+  googleRating: "4,9",
+  foundedYear: 2015,
   googleReviewUrl: process.env.GOOGLE_PLACE_ID
     ? `https://search.google.com/local/writereview?placeid=${process.env.GOOGLE_PLACE_ID}`
     : "https://www.google.com/maps/search/?api=1&query=Cai%C3%A7ara%20Fit%20S%C3%A3o%20Vicente",
@@ -35,12 +39,23 @@ export const siteConfig = {
 export const lojaNoMenu = process.env.LOJA_NO_MENU === "1";
 
 export const navigationLinks = [
+  { href: "/#horarios", label: "Horários" },
   { href: "/sobre", label: "Sobre" },
-  { href: "/#planos", label: "Planos" },
   { href: "/eventos", label: "Eventos" },
-  { href: "/murph", label: "Murph" },
-  { href: "/bambu", label: "Treinão" },
   ...(lojaNoMenu ? [{ href: "/loja", label: "Loja" }] : []),
   { href: "/blog", label: "Blog" },
   { href: "/contato", label: "Contato" },
 ];
+
+/**
+ * Grade de aulas (Gabriel, 02/12/2026; Context/organization.md). Mudou a grade: mudar aqui.
+ * Quarta é o dia do Hybrid no lugar do cross, nos mesmos horários.
+ */
+export const grade = {
+  semana: ["6h", "7h", "8h", "9h", "12h", "16h15", "18h30", "19h30", "20h30"],
+  turmasMenores: ["7h", "9h"],
+  sabado: "10h",
+  domingo: "9h",
+  futevolei: { dias: "seg a qui", horarios: ["6h", "7h", "8h", "17h30", "18h30", "19h30"] },
+  volei: { dias: "ter e qui", horarios: ["18h30", "19h30"] },
+};

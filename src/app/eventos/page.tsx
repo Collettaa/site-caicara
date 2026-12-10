@@ -1,227 +1,111 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
-import { FadeIn } from "@/components/animations/FadeIn";
+import { MessageCircle } from "lucide-react";
 import { events } from "@/content/events";
 import { siteConfig } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Eventos e comunidade",
+  title: "Eventos na praia e no box",
   description:
-    "Eventos da Caiçara Fit em São Vicente com crosstraining, beach sports, corrida e experiências que conectam treino, praia e comunidade.",
-  keywords: [
-    "eventos fitness em São Vicente",
-    "crosstraining são vicente",
-    "corrida caiçara fit",
-    "beach sports são vicente",
-  ],
-  alternates: {
-    canonical: "/eventos",
-  },
+    "Aulão Rosa, Yoga Day na praia do Itararé, Hyrox Day na orla e aulão de corrida: os eventos da Caiçara Fit em São Vicente, abertos para quem ainda não é aluno.",
+  alternates: { canonical: "/eventos" },
   openGraph: {
     type: "website",
     locale: "pt_BR",
     url: "/eventos",
-    title: "Eventos Caiçara Fit em São Vicente",
-    description:
-      "Recaps reais de encontros que levam a energia da Caiçara Fit da praia ao box.",
+    title: "Eventos da Caiçara Fit em São Vicente",
+    description: "Treino na praia, na orla e no box, aberto para quem ainda não é aluno.",
     siteName: siteConfig.name,
-    images: [
-      {
-        url: events[0].heroImage,
-        width: 1200,
-        height: 630,
-        alt: "Eventos da Caiçara Fit em São Vicente",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Eventos Caiçara Fit",
-    description:
-      "Yoga Day, Hyrox Day e ativações de corrida em uma página feita para mostrar o jeito Caiçara de treinar junto.",
-    images: [events[0].heroImage],
+    images: [{ url: events[0].heroImage, alt: events[0].title }],
   },
 };
 
 export default function EventosPage() {
   return (
     <>
-      <section className="relative overflow-hidden bg-zinc-950 pt-28 pb-20 text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(255,193,7,0.18),_transparent_42%),radial-gradient(circle_at_bottom_right,_rgba(255,255,255,0.08),_transparent_32%)]" />
-        <div className="container relative z-10 px-4">
-          <FadeIn delay={0.05}>
-            <span className="inline-flex rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-caicara-yellow">
-              Eventos Caiçara
-            </span>
-          </FadeIn>
-          <FadeIn delay={0.12}>
-            <div className="mt-6 max-w-5xl">
-              <h1 className="text-4xl font-heading font-black uppercase tracking-tight text-white sm:text-6xl">
-                Encontros que colocam a <span className="text-caicara-yellow">Caiçara</span> em movimento.
-              </h1>
-              <p className="mt-6 max-w-3xl text-lg leading-relaxed text-zinc-300 sm:text-xl">
-                Da praia ao box, a Caiçara Fit cria experiências que misturam treino, bem-estar e conexão real entre
-                as pessoas. Aqui você vê um pouco do que já rolou e do clima que move a comunidade.
-              </p>
-            </div>
-          </FadeIn>
-          <FadeIn delay={0.2}>
-            <div className="mt-10 grid gap-4 sm:grid-cols-3">
-              <div className="rounded-3xl border border-white/10 bg-white/5 p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-400">Formato</p>
-                <p className="mt-2 text-lg font-bold text-white">Recaps reais de ativações</p>
-              </div>
-              <div className="rounded-3xl border border-white/10 bg-white/5 p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-400">Cenário</p>
-                <p className="mt-2 text-lg font-bold text-white">Praia, orla, praça e box</p>
-              </div>
-              <div className="rounded-3xl border border-white/10 bg-white/5 p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-400">Proposta</p>
-                <p className="mt-2 text-lg font-bold text-white">Treino com leveza e presença</p>
-              </div>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
-
-      <section className="bg-zinc-50 py-20 text-black sm:py-24">
-        <div className="container px-4">
-          <div className="space-y-10">
-            {events.map((event, index) => (
-              <FadeIn key={event.slug} delay={0.1 + index * 0.05}>
-                <article
-                  id={event.slug}
-                  className="scroll-mt-32 overflow-hidden rounded-[2rem] border border-zinc-200 bg-white shadow-xl shadow-zinc-950/5"
-                >
-                  <div className="grid gap-0 lg:grid-cols-[1.02fr_0.98fr]">
-                    <div className="relative min-h-[340px] overflow-hidden bg-zinc-200 sm:min-h-[460px]">
-                      <Image
-                        src={event.heroImage}
-                        alt={event.title}
-                        fill
-                        priority={index === 0}
-                        sizes="(max-width: 1024px) 100vw, 50vw"
-                        className="object-cover"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                      <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-8">
-                        <div className="flex flex-col gap-3 text-sm font-medium text-zinc-200 sm:flex-row sm:flex-wrap sm:items-center">
-                          <span className="inline-flex rounded-full bg-caicara-yellow px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-black">
-                            {event.label}
-                          </span>
-                          <span className="inline-flex items-center gap-2">
-                            <CalendarDays className="h-4 w-4 text-caicara-yellow" />
-                            {event.dateLabel}
-                          </span>
-                          <span className="inline-flex items-center gap-2">
-                            <MapPin className="h-4 w-4 text-caicara-yellow" />
-                            {event.location}
-                          </span>
-                        </div>
-                        <h2 className="mt-4 text-3xl font-heading font-black uppercase tracking-tight sm:text-5xl">
-                          {event.title}
-                        </h2>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col justify-between p-6 sm:p-8">
-                      <div>
-                        <p className="text-lg leading-relaxed text-zinc-700">{event.summary}</p>
-                        <div className="mt-8 grid gap-3">
-                          {event.highlights.map((highlight) => (
-                            <div
-                              key={highlight}
-                              className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-sm leading-relaxed text-zinc-700"
-                            >
-                              {highlight}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="mt-8">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          {event.gallery.map((image, galleryIndex) => (
-                            <div
-                              key={image}
-                              className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-zinc-100"
-                            >
-                              <Image
-                                src={image}
-                                alt={`${event.title} - foto ${galleryIndex + 1}`}
-                                fill
-                                loading="lazy"
-                                sizes="(max-width: 640px) 100vw, 30vw"
-                                className="object-cover"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                          <a
-                            href={event.ctaHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center gap-3 rounded-full bg-black px-6 py-3 text-sm font-bold uppercase tracking-[0.14em] text-white transition-transform hover:-translate-y-0.5 hover:bg-zinc-800"
-                          >
-                            Ver mais no Instagram
-                            <ArrowRight className="h-4 w-4" />
-                          </a>
-                          <a
-                            href={siteConfig.whatsappUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center rounded-full border border-zinc-300 bg-white px-6 py-3 text-sm font-bold uppercase tracking-[0.14em] text-black transition-transform hover:-translate-y-0.5 hover:border-black"
-                          >
-                            Quero participar da próxima
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              </FadeIn>
+      <section className="no-escuro grao bg-preto py-20 text-white sm:py-24">
+        <div className="container">
+          <h1 className="max-w-[15ch] font-heading text-[clamp(3rem,8vw,6.5rem)] uppercase leading-[0.9]">
+            Treino que sai do box
+          </h1>
+          <p className="texto mt-6 text-xl leading-relaxed text-white/85">
+            Algumas vezes por ano a aula vai pra praia, pra orla ou vira um aulão temático. Aluno traz amigo, quem nunca
+            treinou aparece pra conhecer. Aqui está o que já rolou.
+          </p>
+          <nav aria-label="Eventos desta página" className="mt-9 flex flex-wrap gap-x-6 gap-y-2">
+            {events.map((ev) => (
+              <a key={ev.slug} href={`#${ev.slug}`} className="font-bold underline decoration-caicara-yellow decoration-2 underline-offset-[6px] hover:text-caicara-yellow">
+                {ev.title}
+              </a>
             ))}
-          </div>
+          </nav>
         </div>
       </section>
 
-      <section className="bg-white py-20 text-black">
-        <div className="container px-4">
-          <FadeIn delay={0.08}>
-            <div className="rounded-[2rem] border border-zinc-200 bg-zinc-50 p-8 text-center shadow-lg shadow-zinc-950/5 sm:p-12">
-              <span className="inline-flex rounded-full bg-caicara-yellow px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] text-black">
-                Quer viver a próxima edição?
-              </span>
-              <h2 className="mt-6 text-4xl font-heading font-black uppercase tracking-tight sm:text-5xl">
-                Entre em contato e acompanhe os próximos encontros.
-              </h2>
-              <p className="mx-auto mt-6 max-w-3xl text-lg leading-relaxed text-zinc-600">
-                A melhor forma de saber dos próximos eventos é falar com a equipe no WhatsApp e acompanhar os bastidores
-                no Instagram da Caiçara Fit.
-              </p>
-              <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
-                <a
-                  href={siteConfig.whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center rounded-full bg-caicara-yellow px-8 py-4 text-sm font-bold uppercase tracking-[0.14em] text-black transition-transform hover:-translate-y-0.5"
-                >
-                  Falar no WhatsApp
-                </a>
-                <a
-                  href={siteConfig.instagramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center rounded-full border border-zinc-300 bg-white px-8 py-4 text-sm font-bold uppercase tracking-[0.14em] text-black transition-transform hover:-translate-y-0.5 hover:border-black"
-                >
-                  Abrir Instagram
-                </a>
+      {events.map((event, index) => (
+        <section
+          key={event.slug}
+          id={event.slug}
+          aria-labelledby={`${event.slug}-titulo`}
+          className={`scroll-mt-20 py-16 sm:py-24 ${index % 2 === 0 ? "bg-white" : "bg-concreto"}`}
+        >
+          <div className="container grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+            <div className={index % 2 === 1 ? "lg:order-2" : undefined}>
+              <div className="relative aspect-[4/3] overflow-hidden bg-zinc-200">
+                <Image
+                  src={event.heroImage}
+                  alt={`${event.title}: ${event.location}`}
+                  fill
+                  priority={index === 0}
+                  sizes="(max-width: 1024px) 100vw, 55vw"
+                  className="object-cover"
+                />
               </div>
-              <div className="mt-6 text-sm font-medium text-zinc-500">{siteConfig.instagramHandle}</div>
+              <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {event.gallery.map((foto, i) => (
+                  <li key={foto} className="relative aspect-square overflow-hidden bg-zinc-200">
+                    <Image src={foto} alt={`${event.title}, foto ${i + 1}`} fill sizes="(max-width: 640px) 50vw, 14vw" className="object-cover" />
+                  </li>
+                ))}
+              </ul>
             </div>
-          </FadeIn>
+
+            <div className="lg:pt-4">
+              <p className="font-bold">
+                {event.dateLabel}
+                <span className="block font-normal text-zinc-600">{event.location}</span>
+              </p>
+              <h2 id={`${event.slug}-titulo`} className="mt-4 font-heading text-[clamp(2.6rem,5vw,4.25rem)] uppercase leading-[0.92]">
+                {event.title}
+              </h2>
+              <p className="texto mt-5 text-lg leading-relaxed text-zinc-800">{event.summary}</p>
+              <ul className="mt-6 grid gap-3">
+                {event.highlights.map((h) => (
+                  <li key={h} className="border-l-4 border-caicara-yellow pl-4 leading-relaxed text-zinc-700">
+                    {h}
+                  </li>
+                ))}
+              </ul>
+              <a href={event.ctaHref} target="_blank" rel="noopener noreferrer" className="mt-7 inline-block font-bold underline underline-offset-4 hover:text-zinc-600">
+                Fotos e vídeos no Instagram
+              </a>
+            </div>
+          </div>
+        </section>
+      ))}
+
+      <section className="bg-caicara-yellow py-16 sm:py-20">
+        <div className="container grid gap-8 md:grid-cols-[1.4fr_auto] md:items-end">
+          <div>
+            <h2 className="max-w-[18ch] font-heading text-[clamp(2.6rem,6vw,4.75rem)] uppercase leading-[0.92]">
+              Quer saber do próximo?
+            </h2>
+            <p className="texto mt-4 text-lg">Os eventos são avisados primeiro no Instagram e no WhatsApp do box.</p>
+          </div>
+          <a href={siteConfig.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn w-fit bg-preto text-white shadow-[4px_4px_0_#fff] hover:bg-zinc-800">
+            <MessageCircle className="h-5 w-5" aria-hidden />
+            Me avisa do próximo
+          </a>
         </div>
       </section>
     </>

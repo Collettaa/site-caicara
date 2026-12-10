@@ -8,6 +8,8 @@ import fotoTreino from "../../../public/images/open-1.jpeg";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  // Evento já passou: fora do menu e do Google, mas o link continua funcionando (camisetas, pendências).
+  robots: { index: false, follow: true },
   title: "Murph | Inscrição",
   description:
     "Murph na Caiçara Fit em São Vicente: sexta, 04/12, em 6 baterias ao longo do dia. Completo, em dupla ou meio Murph. Escolha sua bateria e faça a inscrição.",

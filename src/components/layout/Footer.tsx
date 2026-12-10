@@ -1,35 +1,27 @@
-import Image from "next/image";
 import Link from "next/link";
-import { MapPin, Phone } from "lucide-react";
 import { navigationLinks, siteConfig } from "@/lib/site";
+import { LogoKb } from "./LogoKb";
 
 export function Footer() {
+  const { address } = siteConfig;
+
   return (
-    <footer className="border-t border-gray-100 bg-gray-50 pt-16 pb-8">
+    <footer className="no-escuro grao bg-preto pt-16 pb-8 text-white/70">
       <div className="container">
-        <div className="mb-12 grid grid-cols-1 gap-12 md:grid-cols-3">
+        <div className="grid gap-12 md:grid-cols-[1.3fr_1fr_1fr]">
           <div>
-            <Link href="/" className="group mb-4 inline-flex items-center gap-3">
-              <Image
-                src="/images/logo.png"
-                alt="Logo da Caiçara Fit"
-                width={50}
-                height={50}
-                className="object-contain opacity-90 transition-transform group-hover:scale-105"
-              />
-              <span className="text-2xl font-heading font-black tracking-tighter text-foreground">
-                CAIÇARA<span className="text-caicara-yellow">FIT</span>
-              </span>
+            <Link href="/" className="inline-flex items-center gap-3 text-white">
+              <LogoKb title="Caiçara Fit" className="h-12 w-auto text-caicara-yellow" />
+              <span className="font-heading text-3xl uppercase tracking-wide">Caiçara Fit</span>
             </Link>
-            <p className="max-w-sm text-sm leading-relaxed text-gray-500">
-              Mais que um box, um estilo de vida com acolhimento, treino, beach sports e eventos que aproximam a
-              comunidade dentro e fora da praia.
+            <p className="mt-5 max-w-sm leading-relaxed">
+              Seu box na praia. Cross, Hybrid e futevôlei em São Vicente desde {siteConfig.foundedYear}.
             </p>
           </div>
 
           <div>
-            <h3 className="mb-4 font-bold text-gray-900">Links Rápidos</h3>
-            <ul className="space-y-3 text-sm text-gray-500">
+            <h2 className="font-heading text-xl uppercase tracking-wide text-white">Navegar</h2>
+            <ul className="mt-4 grid gap-2">
               {navigationLinks.map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className="transition-colors hover:text-caicara-yellow">
@@ -41,59 +33,28 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="mb-4 font-bold text-gray-900">Contato</h3>
-            <ul className="space-y-4 text-sm text-gray-500">
-              <li className="flex items-start gap-3">
-                <MapPin className="h-5 w-5 shrink-0 text-caicara-yellow" />
-                <span>
-                  {siteConfig.address.streetAddress}
-                  <br />
-                  {siteConfig.address.locality}, {siteConfig.address.region} - {siteConfig.address.postalCode}
-                </span>
-              </li>
-              <li className="flex items-center gap-3">
-                <Phone className="h-5 w-5 shrink-0 text-caicara-yellow" />
-                <span>{siteConfig.phoneDisplay}</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="shrink-0 text-caicara-yellow"
-                >
-                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-                </svg>
-                <a
-                  href={siteConfig.instagramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="transition-colors hover:text-caicara-yellow"
-                >
-                  {siteConfig.instagramHandle}
-                </a>
-              </li>
-            </ul>
+            <h2 className="font-heading text-xl uppercase tracking-wide text-white">Onde estamos</h2>
+            <address className="mt-4 grid gap-2 not-italic">
+              <a href={siteConfig.googleMapsUrl} target="_blank" rel="noopener noreferrer" className="hover:text-caicara-yellow">
+                {address.streetAddress}, Centro
+                <br />
+                {address.locality}/{address.region}, CEP {address.postalCode}
+              </a>
+              <a href={siteConfig.whatsappUrl} target="_blank" rel="noopener noreferrer" className="hover:text-caicara-yellow">
+                WhatsApp {siteConfig.phoneDisplay}
+              </a>
+              <a href={siteConfig.instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-caicara-yellow">
+                Instagram {siteConfig.instagramHandle}
+              </a>
+            </address>
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-between border-t border-gray-200 pt-8 text-xs text-gray-400 md:flex-row">
-          <p>© {new Date().getFullYear()} Caiçara Fit. Todos os direitos reservados.</p>
-          <div className="mt-2 flex items-center gap-4 md:mt-0">
-            <Link href="/politica-de-privacidade" className="transition-colors hover:text-caicara-yellow">
-              Política de Privacidade
-            </Link>
-            <span className="text-gray-300">·</span>
-            <p>Feito para o estilo de vida caiçara.</p>
-          </div>
+        <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-white/50 md:flex-row md:justify-between">
+          <p>© {new Date().getFullYear()} Caiçara Fit</p>
+          <Link href="/politica-de-privacidade" className="hover:text-caicara-yellow">
+            Política de privacidade
+          </Link>
         </div>
       </div>
     </footer>

@@ -9,6 +9,7 @@ export function LocalBusinessSchema() {
     description: siteConfig.description,
     url: siteConfig.siteUrl,
     image: [`${siteConfig.siteUrl}/images/logo.png`, `${siteConfig.siteUrl}${siteConfig.heroImage}`],
+    logo: `${siteConfig.siteUrl}/images/logo.png`,
     telephone: siteConfig.phoneE164,
     priceRange: "$$",
     address: {
@@ -24,20 +25,28 @@ export function LocalBusinessSchema() {
       latitude: siteConfig.geo.latitude,
       longitude: siteConfig.geo.longitude,
     },
+    // Horário das aulas (grade de 02/12/2026): primeira turma às 6h, última às 20h30.
     openingHoursSpecification: [
       {
         "@type": "OpeningHoursSpecification",
         dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
         opens: "06:00:00",
-        closes: "22:00:00",
+        closes: "21:30:00",
       },
       {
         "@type": "OpeningHoursSpecification",
         dayOfWeek: "Saturday",
-        opens: "08:00:00",
-        closes: "12:00:00",
+        opens: "10:00:00",
+        closes: "11:00:00",
+      },
+      {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: "Sunday",
+        opens: "09:00:00",
+        closes: "10:00:00",
       },
     ],
+    foundingDate: "2015-01-12",
     areaServed: [
       {
         "@type": "City",
@@ -49,17 +58,7 @@ export function LocalBusinessSchema() {
       },
     ],
     hasMap: siteConfig.googleMapsUrl,
-    knowsAbout: [
-      "crosstraining", 
-      "treino funcional", 
-      "beach sports", 
-      "futevôlei", 
-      "beach tennis", 
-      "condicionamento físico",
-      "Cross",
-      "academia",
-      "academia de crosstraining"
-    ],
+    knowsAbout: ["cross training", "treino funcional", "Hyrox", "treino Hybrid", "futevôlei", "vôlei de praia", "condicionamento físico"],
     sameAs: [siteConfig.instagramUrl, siteConfig.googleMapsUrl],
   };
 

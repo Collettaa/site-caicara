@@ -1,54 +1,57 @@
-import { getBlogPosts } from "@/lib/blog";
 import Link from "next/link";
-import { ArrowRight, Calendar } from "lucide-react";
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { getBlogPosts } from "@/lib/blog";
 
 export const metadata: Metadata = {
-  title: "Blog",
-  description: "Artigos sobre treino funcional, crosstraining, beach sports e estilo de vida saudável em São Vicente e na Baixada Santista. Dicas da equipe Caiçara Fit.",
-  alternates: {
-    canonical: "/blog",
-  },
+  title: "Blog: treino, Hyrox e futevôlei em São Vicente",
+  description:
+    "Textos da Caiçara Fit para quem quer começar a treinar em São Vicente: cross, Hybrid e Hyrox, futevôlei, mobilidade e como escolher onde treinar.",
+  alternates: { canonical: "/blog" },
 };
+
+function dataCurta(iso: string) {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });
+}
 
 export default async function BlogPage() {
   const posts = await getBlogPosts();
 
   return (
-    <div className="container py-24 min-h-[70vh]">
-      <div className="max-w-3xl mb-16 text-center sm:text-left">
-        <h1 className="text-5xl sm:text-6xl font-heading font-black uppercase tracking-tight text-gray-900 mb-6">
-          BLOG <span className="text-caicara-yellow">CAIÇARA</span>
-        </h1>
-        <p className="text-gray-600 text-lg font-light leading-relaxed">
-          Dicas de treino, nutrição e novidades da nossa comunidade para manter você sempre evoluindo.
-        </p>
-      </div>
+    <>
+      <section className="no-escuro grao bg-preto py-16 text-white sm:py-20">
+        <div className="container">
+          <h1 className="font-heading text-[clamp(3rem,8vw,6.5rem)] uppercase leading-[0.9]">Blog</h1>
+          <p className="texto mt-5 text-xl leading-relaxed text-white/85">
+            Pra quem está pensando em começar: como funciona o treino, o que esperar da primeira aula e onde treinar em São
+            Vicente.
+          </p>
+        </div>
+      </section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {posts.map((post) => (
-          <Link href={`/blog/${post.slug}`} key={post.slug} className="group flex flex-col rounded-2xl border border-gray-100 bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-2 text-xs text-gray-500 mb-4 font-medium uppercase tracking-wider">
-              <span className="bg-yellow-50 text-caicara-yellow-dark px-2 py-1 rounded-md">{post.category}</span>
-              <span className="flex items-center"><Calendar className="w-3 h-3 mr-1"/> {new Date(post.date).toLocaleDateString('pt-BR')}</span>
-            </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-3 group-hover:text-caicara-yellow transition-colors line-clamp-2">
-              {post.title}
-            </h2>
-            <p className="text-gray-600 text-sm mb-6 line-clamp-3 flex-1">
-              {post.description}
-            </p>
-            <div className="flex items-center font-bold text-sm text-gray-900 group-hover:text-caicara-yellow transition-colors mt-auto">
-              Ler Artigo <ArrowRight className="ml-2 w-4 h-4" />
-            </div>
-          </Link>
-        ))}
-        {posts.length === 0 && (
-          <div className="col-span-full text-center py-12 text-gray-500">
-            Nenhum post publicado ainda.
-          </div>
-        )}
-      </div>
-    </div>
+      <section className="bg-white py-14 sm:py-20">
+        <div className="container">
+          {posts.length === 0 ? (
+            <p className="text-lg text-zinc-600">Ainda não tem texto publicado. Volta daqui a uns dias.</p>
+          ) : (
+            <ul className="border-t-2 border-preto">
+              {posts.map((post) => (
+                <li key={post.slug} className="border-b-2 border-preto">
+                  <Link href={`/blog/${post.slug}`} className="group grid gap-2 py-7 md:grid-cols-[11rem_1fr] md:gap-10">
+                    <p className="text-sm font-semibold text-zinc-600">
+                      {post.category}
+                      <span className="block font-normal">{dataCurta(post.date)}</span>
+                    </p>
+                    <div>
+                      <h2 className="text-2xl font-extrabold leading-snug group-hover:underline sm:text-3xl">{post.title}</h2>
+                      <p className="texto mt-2 leading-relaxed text-zinc-700">{post.description}</p>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+    </>
   );
 }

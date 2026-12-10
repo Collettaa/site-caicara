@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, MessageCircle, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { navigationLinks, siteConfig } from "@/lib/site";
 import { LogoKb } from "./LogoKb";
@@ -10,68 +10,53 @@ export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-gray-100 bg-white/90 shadow-sm backdrop-blur-md">
+    <header className="no-escuro sticky top-0 z-50 w-full bg-preto text-white">
       <div className="container">
-        <div className="flex h-20 items-center justify-between gap-4">
-          <Link href="/" className="group flex items-center gap-3">
-            <LogoKb
-              title="Caiçara Fit"
-              className="h-11 w-auto text-caicara-yellow transition-transform duration-300 group-hover:-rotate-6 motion-reduce:transition-none motion-reduce:group-hover:rotate-0"
-            />
-            <span className="hidden text-2xl font-heading font-black tracking-tighter text-foreground sm:inline-block">
-              CAIÇARA<span className="text-caicara-yellow">FIT</span>
-            </span>
+        <div className="flex h-16 items-center justify-between gap-4 md:h-[4.5rem]">
+          <Link href="/" className="flex items-center gap-2.5" aria-label="Caiçara Fit, página inicial">
+            <LogoKb title="Caiçara Fit" className="h-9 w-auto text-caicara-yellow md:h-10" />
+            <span className="font-heading text-2xl uppercase leading-none tracking-wide">Caiçara Fit</span>
           </Link>
 
-          <nav className="hidden items-center gap-8 text-sm font-medium text-gray-600 md:flex">
+          <nav aria-label="Principal" className="hidden items-center gap-7 text-[15px] font-semibold text-white/80 lg:flex">
             {navigationLinks.map((link) => (
-              <Link key={link.href} href={link.href} className="transition-colors hover:text-caicara-yellow">
+              <Link key={link.href} href={link.href} className="py-2 transition-colors hover:text-caicara-yellow">
                 {link.label}
               </Link>
             ))}
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <a
-              href={siteConfig.whatsappUrl}
+              href={siteConfig.trialWhatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden h-10 items-center justify-center rounded-full bg-caicara-yellow px-6 text-sm font-bold text-black transition-transform hover:scale-105 active:scale-95 md:inline-flex"
+              className="hidden h-11 items-center bg-caicara-yellow px-5 text-[15px] font-extrabold text-preto transition-colors hover:bg-ambar sm:inline-flex"
             >
-              Treine Conosco
-            </a>
-
-            <a
-              href={siteConfig.whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-caicara-yellow hover:text-black md:hidden"
-              aria-label="Falar com a Caiçara Fit no WhatsApp"
-            >
-              <MessageCircle className="h-5 w-5" />
+              Semana grátis
             </a>
 
             <button
               type="button"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-caicara-yellow hover:text-black md:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center text-white lg:hidden"
               aria-expanded={isMenuOpen}
               aria-controls="mobile-menu"
               aria-label={isMenuOpen ? "Fechar menu" : "Abrir menu"}
               onClick={() => setIsMenuOpen((current) => !current)}
             >
-              {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
           </div>
         </div>
 
         {isMenuOpen ? (
-          <div id="mobile-menu" className="border-t border-zinc-100 py-4 pb-8 md:hidden">
-            <nav className="flex flex-col gap-2">
+          <div id="mobile-menu" className="border-t border-white/10 pb-6 pt-2 lg:hidden">
+            <nav aria-label="Principal" className="flex flex-col">
               {navigationLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="rounded-2xl px-4 py-3 text-base font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-black"
+                  className="border-b border-white/10 py-3.5 font-heading text-2xl uppercase tracking-wide text-white"
                   onClick={() => setIsMenuOpen(false)}
                 >
                   {link.label}
@@ -81,10 +66,10 @@ export function Header() {
                 href={siteConfig.trialWhatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 inline-flex items-center justify-center rounded-full bg-caicara-yellow px-5 py-3 text-sm font-bold uppercase tracking-[0.14em] text-black"
+                className="btn btn-amarelo mt-5"
                 onClick={() => setIsMenuOpen(false)}
               >
-                Agendar Aula
+                Marcar minha semana grátis
               </a>
             </nav>
           </div>

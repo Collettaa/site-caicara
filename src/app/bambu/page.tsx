@@ -26,6 +26,8 @@ const APOIO = [
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  // Evento já passou: fora do menu e do Google, mas o link continua funcionando (camisetas, pendências).
+  robots: { index: false, follow: true },
   title: "Treinão de inauguração do Bambu Gastro Bar | Inscrição grátis",
   description:
     "Treinão de inauguração do Bambu Gastro Bar com a Caiçara Fit: sexta, 27/11, às 20h, Av. Ayrton Senna, quiosque 47B, Itararé, São Vicente. Grátis, com pagode do Luty RJ na chegada.",

@@ -1,124 +1,106 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { MessageCircle } from "lucide-react";
+import { fotos } from "@/content/fotos";
 import { siteConfig } from "@/lib/site";
-import { FadeIn } from "@/components/animations/FadeIn";
-import { ArrowRight, CheckCircle2, Target, Heart } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Sobre Nós | Conheça a Caiçara Fit",
+  title: "Sobre a Caiçara Fit: box em São Vicente desde 2015",
   description:
-    "Saiba mais sobre a nossa missão, valores e a equipe que faz a Caiçara Fit ser a melhor academia de crosstraining de São Vicente.",
-  alternates: {
-    canonical: "/sobre",
-  },
+    "A Caiçara abriu em 2015 no Centro de São Vicente. Hoje é box de cross, Hybrid e futevôlei, com mais de 2.000 pessoas que já treinaram aqui.",
+  alternates: { canonical: "/sobre" },
 };
+
+// Fonte: Context/organization.md (história lida no Instagram em 08/12/2026, confirmada pelo Gabriel).
+const historia = [
+  { ano: "2015", texto: "Abre em 12 de janeiro como CT Workout, com funcional, calistenia e street workout." },
+  { ano: "2017", texto: "Vira box de cross e ganha o nome Caiçara." },
+  { ano: "2018", texto: "Primeiro Murph e primeiro Open. Desde então, todo ano." },
+  { ano: "2019", texto: "Muda para o espaço novo, inaugurado com uma semana grátis para a cidade." },
+  { ano: "2025", texto: "Dez anos de box, comemorados em 13 de janeiro. O nome passa a ser Caiçara Fit." },
+  { ano: "2026", texto: "Primeiro aulão de Hyrox em abril. Em setembro, o Hybrid entra na grade." },
+];
+
+const crencas = [
+  {
+    titulo: "Treino que cabe na vida real",
+    texto: "Uma aula no horário que encaixa no seu dia. Sem promessa de corpo em 30 dias: o que muda primeiro é a disposição.",
+  },
+  {
+    titulo: "Comunidade antes de performance",
+    texto: "Quem treina aqui vira galera. Murph, Aulão Rosa, Yoga Day na praia: o treino continua fora do box.",
+  },
+  {
+    titulo: "Qualquer idade, qualquer começo",
+    texto: "Quem começou ontem treina ao lado de quem está aqui há anos. O coach escala o treino para cada um chegar inteiro no fim.",
+  },
+];
 
 export default function SobrePage() {
   return (
     <>
-      <section className="bg-zinc-950 py-24 text-white sm:py-32">
-        <div className="container px-4 text-center">
-          <FadeIn>
-            <h1 className="font-heading text-4xl font-black uppercase tracking-tight sm:text-6xl">
-              Sobre a <span className="text-caicara-yellow">Caiçara Fit</span>
+      <section className="no-escuro grao bg-preto py-20 text-white sm:py-28">
+        <div className="container grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
+          <div>
+            <h1 className="max-w-[12ch] font-heading text-[clamp(3rem,8vw,6.5rem)] uppercase leading-[0.9]">
+              Desde 2015 no Centro de São Vicente
             </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-zinc-300">
-              Mais do que um espaço de treino, somos uma comunidade dedicada a promover saúde, bem-estar e resultados reais através de uma metodologia segura e acolhedora em São Vicente.
+            <p className="texto mt-6 text-xl leading-relaxed text-white/85">
+              Onze anos de box e mais de 2.000 pessoas que já treinaram aqui. O jeito continua o mesmo: treino forte,
+              turma junta e o coach perto de você.
             </p>
-          </FadeIn>
-        </div>
-      </section>
-
-      <section className="bg-white py-20 text-zinc-950 sm:py-28">
-        <div className="container px-4">
-          <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-            <FadeIn direction="right">
-              <div className="relative min-h-[400px] overflow-hidden rounded-[2rem] bg-zinc-100 sm:min-h-[500px]">
-                <Image
-                  src="/images/community.jpg"
-                  alt="Nossa comunidade treinando junta"
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover object-center"
-                />
-              </div>
-            </FadeIn>
-
-            <FadeIn>
-              <h2 className="font-heading text-3xl font-black uppercase tracking-[-0.02em] sm:text-4xl">
-                Nossa Missão
-              </h2>
-              <p className="mt-6 text-lg leading-relaxed text-zinc-600">
-                A Caiçara Fit nasceu com um propósito claro: democratizar o acesso a um treinamento físico de alta qualidade, provando que é possível alcançar excelentes resultados sem abrir mão da saúde e do respeito aos limites do corpo.
-              </p>
-              <p className="mt-4 text-lg leading-relaxed text-zinc-600">
-                Acreditamos que o exercício deve ser uma parte natural e prazerosa da rotina. Por isso, estruturamos nossos treinos de crosstraining e treinamento funcional para atender desde iniciantes absolutos até atletas experientes, sempre com supervisão técnica atenta.
-              </p>
-
-              <div className="mt-8 grid gap-4">
-                {[
-                  { icon: Target, text: "Treinos adaptados à realidade de cada aluno." },
-                  { icon: CheckCircle2, text: "Foco total na execução correta e prevenção de lesões." },
-                  { icon: Heart, text: "Um ambiente onde todos se apoiam e evoluem juntos." },
-                ].map((item, i) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-caicara-yellow/20 text-caicara-yellow-dark">
-                      <item.icon className="h-5 w-5" />
-                    </div>
-                    <span className="font-medium text-zinc-800">{item.text}</span>
-                  </div>
-                ))}
-              </div>
-            </FadeIn>
           </div>
+          <Image
+            src={fotos.praiaGalera2.src}
+            alt="Alunas e alunos da Caiçara reunidos na orla, depois do Hyrox Day"
+            width={fotos.praiaGalera2.largura}
+            height={fotos.praiaGalera2.altura}
+            sizes="(max-width: 1024px) 100vw, 45vw"
+            priority
+            className="h-auto w-full rotate-1 border-[10px] border-white shadow-[0_18px_0_-8px_rgba(0,0,0,0.5)] motion-reduce:rotate-0"
+          />
         </div>
       </section>
 
-      <section className="bg-zinc-50 py-20 text-zinc-950 sm:py-28">
-        <div className="container px-4">
-          <FadeIn>
-            <div className="mx-auto max-w-3xl text-center">
-              <h2 className="font-heading text-3xl font-black uppercase tracking-[-0.02em] sm:text-4xl">
-                Nossa Estrutura e Identidade
-              </h2>
-              <p className="mt-6 text-lg leading-relaxed text-zinc-600">
-                Estamos localizados na Baixada Santista e respiramos o estilo de vida do litoral. Integrar as atividades indoor do nosso box com a energia dos beach sports e eventos ao ar livre é a nossa marca registrada.
-              </p>
-              <p className="mt-4 text-lg leading-relaxed text-zinc-600">
-                Nosso espaço conta com equipamentos modernos, área de musculação livre e uma equipe de profissionais de Educação Física registrados e preparados para garantir que você treine de forma intensa, porém totalmente segura.
-              </p>
-            </div>
-          </FadeIn>
+      <section className="bg-white py-20 sm:py-28">
+        <div className="container">
+          <h2 className="font-heading text-[clamp(2.6rem,6vw,4.75rem)] uppercase leading-[0.92]">Como chegamos até aqui</h2>
+          <ol className="mt-12 border-t-2 border-preto">
+            {historia.map((h) => (
+              <li key={h.ano} className="grid gap-2 border-b-2 border-preto py-6 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-10">
+                <span className="font-heading text-5xl leading-none">{h.ano}</span>
+                <p className="texto text-lg leading-relaxed text-zinc-800">{h.texto}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-          <FadeIn delay={0.2}>
-            <div className="mx-auto mt-12 grid max-w-lg gap-6 rounded-[2rem] border border-zinc-200 bg-white p-8 shadow-sm">
-              <h3 className="font-heading text-2xl font-black uppercase tracking-[-0.02em]">Onde nos encontrar</h3>
-              <ul className="grid gap-4 text-zinc-600">
-                <li>
-                  <strong className="block text-zinc-900">Endereço Oficial:</strong>
-                  {siteConfig.address.streetAddress}, {siteConfig.address.locality} - {siteConfig.address.region}
-                </li>
-                <li>
-                  <strong className="block text-zinc-900">Contato Direto:</strong>
-                  {siteConfig.phoneDisplay}
-                </li>
-                <li>
-                  <strong className="block text-zinc-900">Redes Sociais Oficiais:</strong>
-                  <a href={siteConfig.instagramUrl} target="_blank" rel="noopener noreferrer" className="text-caicara-yellow-dark hover:underline">
-                    {siteConfig.instagramHandle}
-                  </a>
-                </li>
-              </ul>
-              <a
-                href={siteConfig.whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center justify-center rounded-full bg-zinc-950 px-6 py-3 text-sm font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-zinc-800"
-              >
-                Falar com a equipe <ArrowRight className="ml-2 h-4 w-4" />
-              </a>
-            </div>
-          </FadeIn>
+      <section className="bg-concreto py-20 sm:py-28">
+        <div className="container grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-20">
+          <Image
+            src={fotos.agachamentoCoach.src}
+            alt="Coach observando a técnica de uma aluna no agachamento com barra"
+            width={fotos.agachamentoCoach.largura}
+            height={fotos.agachamentoCoach.altura}
+            sizes="(max-width: 1024px) 90vw, 35vw"
+            className="aspect-[4/5] w-full max-w-md object-cover"
+          />
+          <div>
+            <h2 className="font-heading text-[clamp(2.6rem,6vw,4.75rem)] uppercase leading-[0.92]">No que a gente acredita</h2>
+            <dl className="mt-10 grid gap-9">
+              {crencas.map((c) => (
+                <div key={c.titulo} className="border-l-4 border-caicara-yellow pl-5">
+                  <dt className="text-2xl font-extrabold">{c.titulo}</dt>
+                  <dd className="texto mt-2 text-lg leading-relaxed text-zinc-700">{c.texto}</dd>
+                </div>
+              ))}
+            </dl>
+            <a href={siteConfig.trialWhatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-amarelo mt-12">
+              <MessageCircle className="h-5 w-5" aria-hidden />
+              Marcar minha semana grátis
+            </a>
+          </div>
         </div>
       </section>
     </>
