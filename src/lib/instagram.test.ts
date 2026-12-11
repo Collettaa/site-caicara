@@ -46,6 +46,11 @@ describe("instagram", () => {
     expect(v.map((p) => p.id)).toEqual(["p", "a", "b"]);
   });
 
+  it("solta post do mesmo dia com a hora no formato do agoraSP (espaço)", () => {
+    const v = vencidos([post("hoje", "2026-12-11T16:15"), post("depois", "2026-12-11T19:00")], "2026-12-11 16:36");
+    expect(v.map((p) => p.id)).toEqual(["hoje"]);
+  });
+
   it("valida data, hora e nome de mídia", () => {
     expect(quandoValido("2026-12-08", "18:00")).toBe("2026-12-08T18:00");
     expect(quandoValido("08/12", "18h")).toBeNull();

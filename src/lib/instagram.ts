@@ -164,9 +164,13 @@ export function assinaturaValida(corpo: string, cabecalho: string | null, segred
 }
 
 /** Posts pendentes cuja hora já chegou, mais antigos primeiro. */
+// "quando" é gravado "AAAA-MM-DDTHH:MM" e agoraSP() devolve "AAAA-MM-DD HH:MM": sem normalizar,
+// "T" > " " e post do mesmo dia só saía depois da meia-noite (bug achado em 11/12/2026).
+const instante = (q: string) => q.replace(" ", "T");
+
 export function vencidos(posts: PostAgendado[], agora: string): PostAgendado[] {
   return posts
-    .filter((p) => (p.status === "pendente" || p.status === "processando") && p.quando <= agora)
+    .filter((p) => (p.status === "pendente" || p.status === "processando") && instante(p.quando) <= instante(agora))
     .sort((a, b) => a.quando.localeCompare(b.quando));
 }
 
