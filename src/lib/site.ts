@@ -41,6 +41,8 @@ export const siteConfig = {
 export const lojaNoMenu = process.env.LOJA_NO_MENU === "1";
 
 export const navigationLinks = [
+  // 12 Dias de Natal, 24/12/2026: tirar do menu depois do treino.
+  { href: "/arvore", label: "12 Dias de Natal" },
   { href: "/#horarios", label: "Horários" },
   { href: "/sobre", label: "Sobre" },
   { href: "/eventos", label: "Eventos" },

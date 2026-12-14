@@ -15,6 +15,7 @@ const LINKS = [
   { href: "/admin/encomendas", label: "Encomendas" },
   { href: "/admin/balcao", label: "Balcão" },
   { href: "/admin/produtos", label: "Produtos" },
+  { href: "/admin/arvore", label: "Árvore" },
   { href: "/admin/murph", label: "Murph" },
   { href: "/admin/corrida", label: "Treinão" },
   { href: "/admin/financeiro", label: "Financeiro" },
