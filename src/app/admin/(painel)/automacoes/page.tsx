@@ -96,6 +96,10 @@ function Mensagem({ l }: { l: Lembrete }) {
       </div>
       {/* Do jeito que chega no grupo. */}
       <div className="mt-2 rounded-2xl rounded-tl-sm bg-[#d9fdd3] p-3 text-[15px] leading-relaxed text-zinc-900 shadow-[0_1px_0_rgba(0,0,0,0.08)]">
+        {l.imagem ? (
+          // eslint-disable-next-line @next/next/no-img-element -- arquivo do volume, fora do public/
+          <img src={`/api/instagram/midia/${l.imagem}`} alt="Imagem que vai junto" loading="lazy" className="mb-2 max-h-72 rounded-lg" />
+        ) : null}
         <p className="whitespace-pre-wrap break-words">{l.texto}</p>
       </div>
       {l.erro ? <p className="mt-1 text-xs text-red-600">{l.erro}</p> : null}

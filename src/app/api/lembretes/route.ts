@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { agoraSP, listarLembretes, marcarResultado, proximoLembrete, quandoValido, salvarLembrete } from "@/lib/lembretes";
+import { agoraSP, imagemValida, listarLembretes, marcarResultado, proximoLembrete, quandoValido, salvarLembrete } from "@/lib/lembretes";
 import { chaveValida, limparTexto } from "@/lib/pendencias";
 
 export const runtime = "nodejs";
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
 /**
  * { "acao": "proximo" } → { enviar: Lembrete | null, pulados }
  * { "acao": "enviado", "id" } · { "acao": "erro", "id", "erro" }
- * { "acao": "novo", "data": "AAAA-MM-DD", "hora": "HH:MM", "texto", "assunto"?, "enviadoEm"?, "pulado"? }
+ * { "acao": "novo", "data": "AAAA-MM-DD", "hora": "HH:MM", "texto", "imagem"? (jpg em ig-midia/), "assunto"?, "enviadoEm"?, "pulado"? }
  */
 export async function POST(request: Request) {
   if (!chaveValida(request.headers.get("x-chave"))) return negado();
@@ -31,7 +31,15 @@ export async function POST(request: Request) {
     const quando = quandoValido(b?.data, b?.hora);
     const texto = String(b?.texto ?? "").trim().slice(0, 4000);
     if (!quando || texto.length < 2) return NextResponse.json({ error: "Falta data, hora ou texto." }, { status: 400 });
-    const l = await salvarLembrete(null, { quando, texto, grupo: "alunos", assunto: limparTexto(b?.assunto).slice(0, 40) || undefined });
+    if (b?.imagem !== undefined && !imagemValida(b.imagem)) return NextResponse.json({ error: "Imagem inválida (jpg em ig-midia)." }, { status: 400 });
+    const imagem = imagemValida(b?.imagem) ? { imagem: b.imagem } : {};
+    const l = await salvarLembrete(null, {
+      ...imagem,
+      quando,
+      texto,
+      grupo: "alunos",
+      assunto: limparTexto(b?.assunto).slice(0, 40) || undefined,
+    });
     if (typeof b?.enviadoEm === "string" || b?.pulado) {
       await marcarResultado(l.id, { enviadoEm: typeof b?.enviadoEm === "string" ? b.enviadoEm : undefined, pulado: Boolean(b?.pulado) });
     }

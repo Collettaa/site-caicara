@@ -114,13 +114,16 @@
   font-size: 0.8em;
   margin-left: -0.4rem;
 }
-.fechado[data-papel="0"] {
+.fechado[data-papel="0"],
+.caixa[data-papel="0"] {
   background: repeating-linear-gradient(115deg, #d3172e 0 16px, #f3efe6 16px 26px);
 }
-.fechado[data-papel="1"] {
+.fechado[data-papel="1"],
+.caixa[data-papel="1"] {
   background: radial-gradient(circle, #f8d808 2.5px, transparent 3px) 0 0 / 20px 20px, #a80f22;
 }
-.fechado[data-papel="2"] {
+.fechado[data-papel="2"],
+.caixa[data-papel="2"] {
   background:
     linear-gradient(90deg, rgba(248, 216, 8, 0.45) 4px, transparent 4px) 0 0 / 34px 100%,
     linear-gradient(rgba(248, 216, 8, 0.45) 4px, transparent 4px) 0 12px / 100% 24px,
@@ -191,6 +194,79 @@
 .opcao:has(input:focus-visible) {
   outline: 3px solid #d3172e;
   outline-offset: 2px;
+}
+
+/* A história: cada movimento é uma caixa de presente. Aberta, o movimento sai por cima. */
+.historia {
+  background: #07301f;
+}
+.presentes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3rem 1rem;
+  text-align: center;
+  line-height: 1.2;
+}
+.presentes p {
+  margin-top: 0.6rem;
+}
+.caixa,
+.caixaAberta {
+  position: relative;
+  aspect-ratio: 1;
+}
+/* fita em pé, por cima do papel */
+.caixa::before {
+  content: "";
+  position: absolute;
+  inset: 0 41%;
+  background: #f8d808;
+}
+.laco {
+  position: absolute;
+  left: 20%;
+  bottom: calc(100% - 0.5rem);
+  width: 60%;
+  fill: #f8d808;
+  stroke: #07301f;
+  stroke-width: 3;
+}
+.caixa b,
+.caixaAberta b {
+  position: absolute;
+  font-family: var(--font-anton);
+  font-weight: 400;
+  line-height: 1;
+}
+.caixa b {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #07301f;
+  color: #fff;
+  font-size: clamp(1.6rem, 6vw, 2.2rem);
+  padding: 0.22em 0.4em;
+}
+.caixaAberta {
+  background: #f8d808;
+}
+.caixaAberta b {
+  left: 0.5rem;
+  bottom: 0.4rem;
+  color: #d3172e;
+  font-size: clamp(2.2rem, 9vw, 3.4rem);
+}
+.caixaAberta .surpresa {
+  top: -18% !important;
+  height: 118% !important;
+  object-fit: contain;
+  object-position: 60% 100%;
+}
+@media (min-width: 640px) {
+  .presentes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3.4rem 1.4rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

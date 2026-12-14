@@ -13,6 +13,8 @@ export type Lembrete = {
   quando: string;
   texto: string;
   grupo: GrupoLembrete;
+  /** Arquivo em ig-midia/ que vai junto; o texto vira a legenda da foto. */
+  imagem?: string;
   /** Assunto curto para achar na lista (ex.: "Murph"). */
   assunto?: string;
   enviadoEm?: string;
@@ -21,6 +23,8 @@ export type Lembrete = {
   erro?: string;
   criadoEm: string;
 };
+
+export const imagemValida = (v: unknown): v is string => typeof v === "string" && /^[\w-]+\.jpg$/.test(v);
 
 export const ATRASO_MAX_MIN = 180;
 
@@ -82,7 +86,7 @@ const loja = armazem<{ lembretes: Lembrete[] }>("lembretes.json", () => ({ lembr
 export const listarLembretes = async () =>
   (await loja.ler()).lembretes.sort((a, b) => a.quando.localeCompare(b.quando));
 
-export function salvarLembrete(id: string | null, x: Pick<Lembrete, "quando" | "texto" | "grupo" | "assunto">) {
+export function salvarLembrete(id: string | null, x: Pick<Lembrete, "quando" | "texto" | "grupo" | "assunto" | "imagem">) {
   return loja.alterar((d) => {
     const atual = id ? d.lembretes.find((l) => l.id === id) : undefined;
     if (atual) {

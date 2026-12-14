@@ -13,10 +13,12 @@ Nunca usa a instância caicara (número do box, bloqueado pelo Meta em 14/10).
 
 Chave do site: PENDENCIAS_KEY em /root/pendencias/.env (mesma das pendências).
 """
+import base64
 import importlib.util
 import json
 import re
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -26,10 +28,13 @@ INSTANCIA = "gabs"
 GRUPO = "5513996299386-1568856668@g.us"  # Caiçara Fit®🌴💛
 
 
-def pedir(url, cabecalho, corpo=None):
+MIDIA = Path("/var/lib/docker/volumes/site_caicara_data/_data/ig-midia")  # ig-midia/ do site
+
+
+def pedir(url, cabecalho, corpo=None, espera=30):
     dados = None if corpo is None else json.dumps(corpo).encode()
     req = urllib.request.Request(url, dados, {"Content-Type": "application/json", "User-Agent": "caicara-lembretes", **cabecalho})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=espera) as r:
         return json.load(r)
 
 
@@ -93,7 +98,16 @@ def main():
         estado = pedir(f"{EVOLUTION}/instance/connectionState/{INSTANCIA}", {"apikey": chave}).get("instance", {}).get("state")
         if estado != "open":
             raise RuntimeError(f"instância {INSTANCIA} não conectada ({estado})")
-        pedir(f"{EVOLUTION}/message/sendText/{INSTANCIA}", {"apikey": chave}, {"number": GRUPO, "text": l["texto"]})
+        if l.get("imagem"):
+            foto = base64.b64encode((MIDIA / Path(l["imagem"]).name).read_bytes()).decode()
+            corpo = {"number": GRUPO, "mediatype": "image", "mimetype": "image/jpeg", "fileName": l["imagem"], "media": foto, "caption": l["texto"]}
+            try:
+                pedir(f"{EVOLUTION}/message/sendMedia/{INSTANCIA}", {"apikey": chave}, corpo, espera=180)
+            except urllib.error.HTTPError as e:  # recusou a foto: vai só o texto (sem resposta não entra aqui, para não repetir)
+                print(f"foto recusada ({e.code}), indo só o texto")
+                pedir(f"{EVOLUTION}/message/sendText/{INSTANCIA}", {"apikey": chave}, {"number": GRUPO, "text": l["texto"]})
+        else:
+            pedir(f"{EVOLUTION}/message/sendText/{INSTANCIA}", {"apikey": chave}, {"number": GRUPO, "text": l["texto"]})
     except Exception as e:  # noqa: BLE001 — registra no site e tenta no próximo ciclo
         site({"acao": "erro", "id": l["id"], "erro": str(e)[:200]})
         sys.exit(f"{l['quando']}: erro, tenta de novo no próximo ciclo: {e}")

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Arvore } from "@/components/arvore/Arvore";
+import { Presentes } from "@/components/arvore/Presentes";
 import { InscricaoArvoreForm } from "@/components/arvore/InscricaoArvoreForm";
 import { arvore, agoraArvore, diasQueFaltam, inscricoesAbertas, movimentosAbertos, rotulosAbertura } from "@/lib/arvore";
 import { siteConfig } from "@/lib/site";
@@ -52,34 +53,7 @@ export default function ArvorePage() {
         )}
       </Arvore>
 
-      <section className="bg-white py-16 text-preto sm:py-24">
-        <div className="container">
-          <h2 className="titulo-arte">
-            <span className="forte text-[clamp(2.6rem,6vw,4.5rem)]">Antes de vir</span>
-          </h2>
-          <dl className="mt-8 grid gap-x-12 gap-y-8 sm:grid-cols-3">
-            <div>
-              <dt className="text-xl font-extrabold">O tamanho do treino</dt>
-              <dd className="mt-2 text-zinc-700">
-                Do round 1 ao 12 são 1.200 m de corrida e 352 repetições. O coach ajusta carga e quantidade para você.
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xl font-extrabold">O que levar</dt>
-              <dd className="mt-2 text-zinc-700">Tênis, água e toalha. O resto está no box.</dd>
-            </div>
-            <div>
-              <dt className="text-xl font-extrabold">Onde é</dt>
-              <dd className="mt-2 text-zinc-700">
-                {siteConfig.address.streetAddress}, {siteConfig.address.locality}.{" "}
-                <a href={siteConfig.googleMapsUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-preto underline">
-                  Abrir no mapa
-                </a>
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
+      <Presentes abertos={movimentosAbertos(agora)} rotulos={rotulosAbertura(agora)} />
 
       {abertas ? (
         <section id="inscricao" className="scroll-mt-16 bg-[#a80f22] py-16 text-white sm:py-24">
@@ -90,6 +64,12 @@ export default function ArvorePage() {
               </h2>
               <p className="mb-8 mt-3 text-center text-lg">{arvore.dataLabel}</p>
               <InscricaoArvoreForm whatsappFinal={arvore.whatsappFinal} dataLabel={arvore.dataLabel} />
+              <p className="mt-8 text-center text-lg">
+                Leva tênis, água e toalha. O box fica na {siteConfig.address.streetAddress}, {siteConfig.address.locality}.{" "}
+                <a href={siteConfig.googleMapsUrl} target="_blank" rel="noopener noreferrer" className="font-bold underline">
+                  Abrir no mapa
+                </a>
+              </p>
             </div>
           </div>
         </section>
