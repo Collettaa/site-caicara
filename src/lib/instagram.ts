@@ -504,7 +504,12 @@ async function tratarMensagem(m: Mensagem, regras: Regras): Promise<void> {
 
   if (!msg.text) return;
   const r = acharGatilho(msg.text, regras.directs);
-  if (!r) return; // sem palavra conhecida: quem responde é o Gabriel
+  if (!r) {
+    // Sem palavra conhecida: o agente do AgenteIA (o mesmo do WhatsApp) decide. Roda por fora
+    // para a Meta receber o 200 na hora; ele espera a pessoa terminar de escrever.
+    void responderComAgente(quem, msg).catch((e) => registrar({ tipo: "direct-agente", quem, erro: (e as Error).message }));
+    return;
+  }
   const chave = `${quem}:${normalizar(r.palavras[0])}`;
   const hoje = agoraSP().slice(0, 10);
   const repetida = await vistos.alterar((v) => {
@@ -521,6 +526,57 @@ async function tratarMensagem(m: Mensagem, regras: Regras): Promise<void> {
   } catch (e) {
     await registrar({ ...base, enviado: false, erro: (e as Error).message });
   }
+}
+
+// ---------------- agente do AgenteIA (doc 20 e 21 do AgenteIA) ----------------
+
+export interface RespostaAgente {
+  reply: string | null;
+  replies?: { text: string; delayMs: number }[];
+  send: boolean;
+  reason: string;
+  superseded?: boolean;
+  duplicate?: boolean;
+}
+
+/** O que mandar, na ordem. Nada se o agente não liberou o envio ou se outra mensagem assumiu. */
+export function mensagensDoAgente(r: RespostaAgente): { text: string; delayMs: number }[] {
+  if (!r?.send || r.superseded || r.duplicate) return [];
+  const lista = r.replies?.length ? r.replies : r.reply ? [{ text: r.reply, delayMs: 0 }] : [];
+  return lista
+    .map((m) => ({ text: String(m.text ?? "").trim(), delayMs: Math.min(5000, Math.max(0, Number(m.delayMs) || 0)) }))
+    .filter((m) => m.text);
+}
+
+const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+
+async function responderComAgente(quem: string, msg: NonNullable<Mensagem["message"]>): Promise<void> {
+  const url = process.env.AGENTEIA_URL;
+  const token = process.env.AGENTEIA_TOKEN;
+  if (!url || !token) return; // sem configurar, segue como antes: quem responde é o Gabriel
+  const nome = await nomeDe(quem);
+  const res = await fetch(`${url.replace(/\/$/, "")}/api/channels/instagram/inbound`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-internal-token": token },
+    body: JSON.stringify({
+      tenantSlug: process.env.AGENTEIA_TENANT ?? "default",
+      igUserId: quem,
+      username: nome.startsWith("@") ? nome.slice(1) : null,
+      text: msg.text,
+      messageId: msg.mid ?? null,
+    }),
+    signal: AbortSignal.timeout(90000),
+  });
+  if (!res.ok) throw new Error(`AgenteIA ${res.status}`);
+  const r = (await res.json()) as RespostaAgente;
+  const enviar = mensagensDoAgente(r);
+  const base = { tipo: "direct-agente", quem: nome, texto: msg.text, motivo: r.reason };
+  if (!enviar.length) return registrar({ ...base, enviado: false, responderia: r.reply });
+  for (const m of enviar) {
+    await esperar(m.delayMs);
+    await mandarDirect({ id: quem }, m.text);
+  }
+  await registrar({ ...base, enviado: true, mensagens: enviar.length });
 }
 
 interface Entrada {

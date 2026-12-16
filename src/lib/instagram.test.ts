@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { acharGatilho, assinaturaValida, contemPalavra, nomeMidiaValido, normalizar, quandoValido, regrasPadrao, vencidos, type PostAgendado, validarDecisao, promptResposta } from "./instagram";
+import { acharGatilho, assinaturaValida, mensagensDoAgente, contemPalavra, nomeMidiaValido, normalizar, quandoValido, regrasPadrao, vencidos, type PostAgendado, validarDecisao, promptResposta } from "./instagram";
 
 const post = (id: string, quando: string, status: PostAgendado["status"] = "pendente"): PostAgendado => ({
   id, quando, status, tipo: "feed", midias: ["a.jpg"], legenda: "", criadoEm: "2026-12-01T00:00:00Z",
@@ -79,5 +79,15 @@ describe("resposta por IA", () => {
     expect(p).toContain("<<Treino de sábado na praia>>");
     expect(p).toContain("Orientação do dono: fala de Natal");
     expect(promptResposta("a", "b")).not.toContain("Orientação");
+  });
+});
+
+describe("agente do AgenteIA no direct", () => {
+  it("manda as mensagens curtas na ordem, só quando liberado", () => {
+    const r = { reply: "Oi!\n\nBora?", replies: [{ text: "Oi!", delayMs: 1300 }, { text: "Bora?", delayMs: 99999 }], send: true, reason: "perfil de teste" };
+    expect(mensagensDoAgente(r)).toEqual([{ text: "Oi!", delayMs: 1300 }, { text: "Bora?", delayMs: 5000 }]);
+    expect(mensagensDoAgente({ ...r, send: false })).toEqual([]);
+    expect(mensagensDoAgente({ ...r, superseded: true })).toEqual([]);
+    expect(mensagensDoAgente({ reply: "Oi", send: true, reason: "ok" })).toEqual([{ text: "Oi", delayMs: 0 }]);
   });
 });
