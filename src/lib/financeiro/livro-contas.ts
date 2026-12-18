@@ -95,7 +95,9 @@ export function movsAsaas(extrato: Movimento[], mes: string, regras: Regra[], no
       const quem = contraparte(m.description);
       return { ...base, quem, ...natSaida(quem, regras) };
     }
-    return { ...base, quem: m.description || m.type, natureza: "entrada", rotulo: m.type === "PIX_TRANSACTION_DEBIT_REFUND" ? "Pix devolvido" : "Outra entrada" };
+    // Pix devolvido diminui a saída (no Resumo ele entra como estorno, negativo, em "Outras saídas")
+    if (m.type === "PIX_TRANSACTION_DEBIT_REFUND") return { ...base, quem: m.description || "Pix devolvido", natureza: "saida", rotulo: "Pix devolvido (estorno)" };
+    return { ...base, quem: m.description || m.type, natureza: "entrada", rotulo: "Outra entrada" };
   });
 }
 
@@ -215,11 +217,13 @@ export function montarLivroContas(p: EntradaLivro): LivroContas {
 
   const soma = (f: (m: Mov) => boolean) => c(movs.filter(f).reduce((t, m) => t + m.valor, 0));
   const doBox = (m: Mov) => m.conta !== "mp";
-  const fluxo = (m: Mov) => m.natureza === "entrada" || m.natureza === "saida" || m.natureza === "taxa" || m.natureza === "ajuste";
-  const boxEntrou = soma((m) => doBox(m) && fluxo(m) && m.valor > 0);
-  const boxSaiu = -soma((m) => doBox(m) && fluxo(m) && m.valor < 0);
-  const tudoEntrou = soma((m) => fluxo(m) && m.valor > 0);
-  const tudoSaiu = -soma((m) => fluxo(m) && m.valor < 0);
+  // Entrou e saiu são líquidos por natureza: antecipação descontada fica na entrada, estorno na saída.
+  const ehEntrada = (m: Mov) => m.natureza === "entrada" || (m.natureza === "ajuste" && m.valor > 0);
+  const ehSaida = (m: Mov) => m.natureza === "saida" || m.natureza === "taxa" || (m.natureza === "ajuste" && m.valor < 0);
+  const boxEntrou = soma((m) => doBox(m) && ehEntrada(m));
+  const boxSaiu = c(-soma((m) => doBox(m) && ehSaida(m)));
+  const tudoEntrou = soma(ehEntrada);
+  const tudoSaiu = c(-soma(ehSaida));
 
   const checagens: Checagem[] = [];
   for (const r of contas) {
@@ -256,7 +260,7 @@ export function montarLivroContas(p: EntradaLivro): LivroContas {
   }
   if (p.fechamento) {
     // As saídas do Resumo (por categoria) e as do livro (linha a linha) saem das mesmas contas por caminhos diferentes.
-    const doLivro = -soma((m) => doBox(m) && m.natureza === "saida" && m.valor < 0);
+    const doLivro = c(-soma((m) => doBox(m) && m.natureza === "saida"));
     const doResumo = c(p.fechamento.saiu - p.fechamento.salario);
     checagens.push(
       Math.abs(doLivro - doResumo) < 0.02

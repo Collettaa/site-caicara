@@ -82,6 +82,16 @@ describe("livro de todas as contas", () => {
     expect(dup.checagens.some((c) => !c.ok && c.texto.includes("lançada(s) à mão"))).toBe(true);
   });
 
+  it("Pix devolvido abate a saída, igual ao Resumo", () => {
+    const comEstorno = montarLivroContas({
+      ...base,
+      asaas: { ...base.asaas, extrato: [{ id: "t5", type: "PIX_TRANSACTION_DEBIT_REFUND", value: 13, balance: 1463, date: "2026-11-11", description: "Estorno" }, ...asaas] },
+      fechamento: { saiu: 6487, taxas: 1.99, salario: 1500 },
+    });
+    expect(comEstorno.box.saiu).toBe(4988.99);
+    expect(comEstorno.checagens.find((c) => c.texto.startsWith("Saídas do box"))?.ok).toBe(true);
+  });
+
   it("Pix para o Gabriel sem par numa conta ligada vira 'foi para você'", () => {
     const sem = montarLivroContas({ ...base, mp: null });
     expect(sem.box.retiradas).toBe(500);
