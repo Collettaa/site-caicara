@@ -14,6 +14,7 @@ import {
 } from "@/lib/caixa";
 import { gravarDeposito } from "@/lib/financeiro/fechamento";
 import { fechamentoDoMes } from "@/lib/financeiro/fechamento-mes";
+import { mercadoPagoDoMes } from "@/lib/financeiro/mercadopago";
 import { CATEGORIAS_ESCOLHA, type Categoria, gravarRegra } from "@/lib/financeiro/movimentos";
 import { chaveValida } from "@/lib/pendencias";
 
@@ -48,7 +49,9 @@ export async function GET(request: Request) {
   } catch (e) {
     aviso = `Asaas não respondeu: ${(e as Error).message}`;
   }
-  return NextResponse.json({ mes, fechamento, aviso, lancamentos, contas });
+  const mp = await mercadoPagoDoMes(mes).catch(() => null);
+  const mercadoPago = mp && { saldoFinal: mp.saldoFinal, atualizadoEm: mp.atualizadoEm, entrou: mp.entrou, veioDoAsaas: mp.veioDoAsaas, recebido: mp.recebido, saiu: mp.saiu, saiuSemNome: mp.saiuSemNome };
+  return NextResponse.json({ mes, fechamento, aviso, lancamentos, contas, mercadoPago });
 }
 
 /**

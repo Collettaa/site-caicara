@@ -94,6 +94,9 @@ export default async function FinanceiroPage({
         </Link>
       </div>
       <FechamentoMes f={fechamento} msg={sp.dep} cat={sp.cat} />
+      <Link href="/admin/financeiro/balanco" className="mt-4 inline-flex h-14 w-full items-center justify-center rounded-full bg-black text-sm font-bold uppercase text-white">
+        Ver balanço com gráficos (box + Mercado Pago)
+      </Link>
 
       <h2 className="mt-8 font-heading text-2xl font-black uppercase">Asaas em detalhe</h2>
 
