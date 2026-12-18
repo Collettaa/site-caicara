@@ -18,6 +18,8 @@ export type Categoria =
   | "material"
   | "loja"
   | "casa"
+  | "imposto"
+  | "sistemas"
   | "outros"
   | "salario"
   | "pessoal"
@@ -33,6 +35,8 @@ export const NOME_CATEGORIA: Record<Categoria, string> = {
   material: "Material e manutenção",
   loja: "Compras da loja",
   casa: "Box e contas da casa",
+  imposto: "Impostos",
+  sistemas: "Sistemas e apps",
   outros: "Outras saídas",
   salario: "Salário do Gabriel (fixo)",
   pessoal: "Pessoal (não é do box)",
@@ -42,7 +46,7 @@ export const NOME_CATEGORIA: Record<Categoria, string> = {
 };
 
 /** O que ele pode escolher no seletor das saídas sem categoria. */
-export const CATEGORIAS_ESCOLHA: Categoria[] = ["equipe", "aluguel", "agua_luz", "telefone", "material", "loja", "outros", "pessoal", "gabriel", "interna"];
+export const CATEGORIAS_ESCOLHA: Categoria[] = ["equipe", "aluguel", "agua_luz", "telefone", "imposto", "sistemas", "material", "loja", "outros", "pessoal", "gabriel", "interna"];
 
 /** Não entram no "saiu" do box. */
 export const FORA_DO_RESULTADO = new Set<Categoria>(["pessoal", "interna", "gabriel"]);
@@ -62,6 +66,9 @@ export const REGRAS_PADRAO: Regra[] = [
   { contem: "telefonica", categoria: "telefone" },
   { contem: "claro", categoria: "telefone" },
   { contem: "surf telecom", categoria: "telefone" },
+  { contem: "receita federal", categoria: "imposto" },
+  { contem: "nota control", categoria: "sistemas" },
+  { contem: "next fit", categoria: "sistemas" },
   { contem: "estorno", categoria: "outros" },
 ];
 
@@ -82,7 +89,7 @@ export function categorizar(texto: string, regras: Regra[]): Categoria {
 
 export type Saida = {
   data: string;
-  conta: "asaas" | "caixa";
+  conta: "asaas" | "caixa" | "inter";
   /** Quem recebeu (ou a descrição do lançamento). */
   contraparte: string;
   /** Positivo = saiu. Estorno de Pix entra negativo. */

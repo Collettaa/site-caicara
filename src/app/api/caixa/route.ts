@@ -15,6 +15,8 @@ import {
 import { gravarDeposito } from "@/lib/financeiro/fechamento";
 import { fechamentoDoMes } from "@/lib/financeiro/fechamento-mes";
 import { mercadoPagoDoMes } from "@/lib/financeiro/mercadopago";
+import { importarExtratoInter } from "@/lib/financeiro/inter";
+import { esquecerBalanco } from "@/lib/financeiro/balanco";
 import { CATEGORIAS_ESCOLHA, type Categoria, gravarRegra } from "@/lib/financeiro/movimentos";
 import { chaveValida } from "@/lib/pendencias";
 
@@ -60,6 +62,7 @@ export async function GET(request: Request) {
  * { "acao": "pagar_conta", "contaId", "mes", "data", "valor"?, "forma"? }
  * { "acao": "deposito_totalpass", "data", "valor" }   (mês = mês em que caiu)
  * { "acao": "regra", "contem", "categoria" }          (sempre que for X → categoria)
+ * { "acao": "importar_inter", "csv" }                 (extrato do Inter em CSV; não duplica)
  */
 export async function POST(request: Request) {
   if (!chaveValida(request.headers.get("x-chave"))) return negado();
@@ -91,6 +94,15 @@ export async function POST(request: Request) {
       if (caixa.lancamentos.some((l) => l.contaId === conta.id && l.mesConta === mes)) return erro("Essa conta já está paga nesse mês.");
       await pagarConta(conta.id, mes, data, valorValido(b.valor) ?? conta.valor, forma);
       return NextResponse.json({ ok: true }, { status: 201 });
+    }
+    case "importar_inter": {
+      try {
+        const r = await importarExtratoInter(String(b.csv ?? ""));
+        await esquecerBalanco();
+        return NextResponse.json(r, { status: 201 });
+      } catch (e) {
+        return erro(e instanceof Error ? e.message : "Extrato inválido.");
+      }
     }
     case "deposito_totalpass": {
       const data = dataValida(b.data);

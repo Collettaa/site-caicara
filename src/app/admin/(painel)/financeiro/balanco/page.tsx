@@ -5,6 +5,7 @@ import { exigirAdmin } from "@/lib/admin-auth";
 import { financeiroAtivo, financeiroDoMes, hojeSP } from "@/lib/financeiro/asaas";
 import { balancoBox } from "@/lib/financeiro/balanco";
 import { mesesMP } from "@/lib/financeiro/mercadopago";
+import { lerInter } from "@/lib/financeiro/inter";
 import { BarrasCategoria, BarrasMes, Legenda, rotuloMes } from "./BarrasMes";
 
 export const dynamic = "force-dynamic";
@@ -17,9 +18,10 @@ export default async function BalancoPage() {
   await exigirAdmin();
   if (!financeiroAtivo()) return <p className="p-6">Chave do Asaas não configurada no servidor.</p>;
   const atual = hojeSP().slice(0, 7);
-  const [{ meses, falhou }, mp, saldoAsaas] = await Promise.all([
+  const [{ meses, falhou }, mp, inter, saldoAsaas] = await Promise.all([
     balancoBox(),
     mesesMP(),
+    lerInter(),
     financeiroDoMes(atual).then((d) => d.saldo).catch(() => null),
   ]);
   const esteMes = meses.find((m) => m.mes === atual);
@@ -44,13 +46,17 @@ export default async function BalancoPage() {
           valor={ultimoMP?.saldoFinal == null ? "sem dados" : brl(ultimoMP.saldoFinal)}
           sub={ultimoMP ? `atualizado ${quando(ultimoMP.atualizadoEm)}` : "robô ainda não rodou"}
         />
-        <Cartao rotulo="Inter PJ" valor="não conectado" sub="falta criar a integração no banco" />
+        <Cartao
+          rotulo="Inter PJ (box)"
+          valor={inter.saldo == null ? "sem extrato" : brl(inter.saldo)}
+          sub={inter.ate ? `pelo extrato até ${inter.ate.slice(8, 10)}/${inter.ate.slice(5, 7)}` : "suba o CSV no Financeiro"}
+        />
       </div>
 
       <section className="mt-8 rounded-3xl bg-white p-5 ring-1 ring-zinc-200">
         <h2 className="font-heading text-2xl font-black uppercase">Box: entrou × saiu</h2>
         <p className="mb-3 text-sm text-zinc-600">
-          Asaas + Caixa + salário fixo de R$ 1.500. Dinheiro que foi para a sua conta não conta como saída. TotalPass só quando o
+          Asaas + Inter + Caixa + salário fixo de R$ 1.500. Dinheiro que foi para a sua conta não conta como saída. TotalPass só quando o
           depósito é lançado.
         </p>
         <Legenda />
@@ -123,12 +129,12 @@ export default async function BalancoPage() {
               <tbody>
                 {[...mp].reverse().slice(0, 12).map((m) => {
                   const box = meses.find((b) => b.mes === m.mes);
-                  const naoBate = box && Math.abs(box.fora - m.veioDoAsaas) > 1;
+                  const naoBate = box && box.gabrielAsaas !== undefined && Math.abs(box.gabrielAsaas - m.veioDoAsaas) > 1;
                   return (
                     <tr key={m.mes} className="border-t border-zinc-100">
                       <td className="py-1.5">{rotuloMes(m.mes, true)}</td>
                       <td className="text-right">{brl(m.entrou)}</td>
-                      <td className="text-right" title={naoBate ? `Saiu do Asaas para você: ${brl(box.fora)}` : undefined}>
+                      <td className="text-right" title={naoBate ? `Saiu do Asaas para você: ${brl(box.gabrielAsaas)}` : undefined}>
                         {brl(m.veioDoAsaas)}
                         {naoBate ? " *" : ""}
                       </td>

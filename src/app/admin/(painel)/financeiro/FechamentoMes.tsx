@@ -2,10 +2,10 @@ import { NOME_FORMA, FORMAS } from "@/lib/caixa";
 import type { Fechamento } from "@/lib/financeiro/fechamento";
 import { CATEGORIAS_ESCOLHA, NOME_CATEGORIA, type Saida } from "@/lib/financeiro/movimentos";
 import { botaoClaro, botaoPreto, brl, campo, dataCurta, nomeMes } from "../ui";
-import { categorizarAction, depositoTotalPassAction } from "./actions";
+import { categorizarAction, depositoTotalPassAction, importarInterAction } from "./actions";
 
 // Topo do Financeiro: o mês inteiro numa tela — o que entrou de cada fonte, as taxas e o que vai cair.
-export function FechamentoMes({ f, msg, cat }: { f: Fechamento; msg?: string; cat?: string }) {
+export function FechamentoMes({ f, msg, cat, interAte, interMsg }: { f: Fechamento; msg?: string; cat?: string; interAte?: string | null; interMsg?: string }) {
   const tp = f.totalpass;
   const balcaoTotal = FORMAS.reduce((t, k) => t + f.balcao[k], 0);
   const linhas: { rotulo: string; valor: number | null; nota?: string }[] = [
@@ -17,16 +17,18 @@ export function FechamentoMes({ f, msg, cat }: { f: Fechamento; msg?: string; ca
     {
       rotulo: `TotalPass: depósito de ${nomeMes(tp.referente).split(" ")[0]}`,
       valor: tp.deposito?.valor ?? null,
-      nota: tp.deposito ? `caiu ${dataCurta(tp.deposito.data)}` : "falta digitar",
+      nota: tp.deposito ? `caiu ${dataCurta(tp.deposito.data)}${tp.deposito.em === "inter" ? " · extrato do Inter" : ""}` : "falta o extrato do Inter",
     },
+    ...(f.inter?.wellhub ? [{ rotulo: "Wellhub (Gympass) no Inter", valor: f.inter.wellhub }] : []),
+    ...(f.inter ? [{ rotulo: "Pix recebido no Inter", valor: f.inter.recebido, nota: `${f.inter.recebidos.length} Pix` }] : []),
   ];
 
   return (
     <section id="fechamento" className="mt-6 scroll-mt-24 rounded-3xl bg-white p-5 ring-1 ring-zinc-200 sm:p-6">
       <h2 className="font-heading text-2xl font-black uppercase">Resumo de {nomeMes(f.mes)}</h2>
       <p className="mt-1 text-sm text-zinc-500">
-        Dinheiro que entrou e saiu de verdade. Check-in da TotalPass não entra: vira dinheiro no dia 20 do mês seguinte. Inter e Mercado
-        Pago ainda não estão ligados: o que sai deles não aparece aqui.
+        Dinheiro que entrou e saiu de verdade (Asaas, Inter e Caixa). Check-in da TotalPass não entra: vira dinheiro no dia 20 do mês
+        seguinte. Mercado Pago é conta mista e fica no Balanço. {f.inter ? "" : "Inter sem extrato deste mês: suba o CSV abaixo."}
       </p>
 
       <div className="mt-4 grid grid-cols-3 gap-2">
@@ -137,6 +139,20 @@ export function FechamentoMes({ f, msg, cat }: { f: Fechamento; msg?: string; ca
         </>
       ) : null}
 
+      <form action={importarInterAction} className="mt-4 rounded-2xl bg-zinc-50 p-4">
+        <input type="hidden" name="mes" value={f.mes} />
+        <p className="text-sm font-bold">Extrato do Inter</p>
+        <p className="text-xs text-zinc-600">
+          {interAte ? `Importado até ${dataCurta(interAte)}. ` : ""}No Internet Banking: Extrato → período → Exportar CSV. Subir de novo o mesmo período
+          não duplica.
+        </p>
+        <input type="file" name="extrato" accept=".csv,text/csv" className="mt-2 block w-full text-sm" />
+        <button className={`${botaoPreto} mt-2 w-full`}>Importar extrato do Inter</button>
+        {interMsg?.startsWith("ok-") ? <p className="mt-2 text-sm font-semibold text-green-700">Importado: {interMsg.slice(3)} lançamentos novos.</p> : null}
+        {interMsg === "erro" ? <p className="mt-2 text-sm font-semibold text-red-700">Esse arquivo não é o extrato CSV do Inter.</p> : null}
+        {interMsg === "vazio" ? <p className="mt-2 text-sm font-semibold text-red-700">Escolha o arquivo antes.</p> : null}
+      </form>
+
       <a href={`/admin/financeiro.csv?mes=${f.mes}&tipo=fechamento`} className={`${botaoClaro} mt-4 w-full`}>
         CSV do fechamento
       </a>
@@ -189,7 +205,7 @@ function Itens({ itens }: { itens: Saida[] }) {
         <li key={n} className="flex justify-between gap-2">
           <span className="min-w-0 truncate">
             {dataCurta(s.data)} · {s.contraparte}
-            {s.conta === "caixa" && s.categoria !== "salario" ? " · Caixa" : ""}
+            {s.conta === "caixa" && s.categoria !== "salario" ? " · Caixa" : s.conta === "inter" ? " · Inter" : ""}
           </span>
           <span className="shrink-0 tabular-nums">{brl(s.valor)}</span>
         </li>

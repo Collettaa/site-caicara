@@ -16,12 +16,17 @@ export type MesBox = {
   resultado: number;
   /** Foi para a conta do Gabriel / entre contas: fora do resultado. */
   fora: number;
+  /** Só o Pix do Asaas para o Gabriel: é o que deve chegar no Mercado Pago. */
+  gabrielAsaas: number;
   porCategoria: { nome: string; valor: number }[];
   em: number;
 };
 
 const guarda = armazem<{ meses: Record<string, MesBox> }>("balanco-meses.json", () => ({ meses: {} }));
 const DIA_MS = 24 * 60 * 60 * 1000;
+
+/** Extrato novo (Inter) muda meses fechados: refaz tudo na próxima abertura. */
+export const esquecerBalanco = () => guarda.alterar((d) => { d.meses = {}; });
 
 export function mesesEntre(de: string, ate: string): string[] {
   const out: string[] = [];
@@ -44,6 +49,7 @@ async function calcular(mes: string): Promise<MesBox> {
     saiu: f.saiu,
     resultado: f.resultado,
     fora: f.fora.reduce((t, b) => t + b.valor, 0),
+    gabrielAsaas: f.fora.flatMap((b) => b.itens).filter((s) => s.conta === "asaas" && s.categoria === "gabriel").reduce((t, s) => t + s.valor, 0),
     porCategoria: f.saidas.map((b) => ({ nome: b.nome, valor: b.valor })),
     em: Date.now(),
   };

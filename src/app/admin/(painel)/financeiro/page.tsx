@@ -10,6 +10,7 @@ import { FechamentoMes } from "./FechamentoMes";
 import { lerCaixa } from "@/lib/caixa";
 import { lerDepositos, montarFechamento } from "@/lib/financeiro/fechamento";
 import { lerRegras } from "@/lib/financeiro/movimentos";
+import { lerInter } from "@/lib/financeiro/inter";
 import { Acumulado, BarrasPorDia, BarrasSimples, Legenda } from "./Graficos";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ function vizinho(mes: string, passo: number) {
 export default async function FinanceiroPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mes?: string; origem?: string; dia?: string; atualizar?: string; tp?: string; novos?: string; dep?: string; cat?: string }>;
+  searchParams: Promise<{ mes?: string; origem?: string; dia?: string; atualizar?: string; tp?: string; novos?: string; dep?: string; cat?: string; inter?: string }>;
 }) {
   await exigirAdmin();
   const sp = await searchParams;
@@ -39,12 +40,13 @@ export default async function FinanceiroPage({
   if (!financeiroAtivo()) {
     return <Aviso texto="Chave do Asaas não configurada no servidor." />;
   }
-  const [tp, tpAnterior, caixa, depositos, regras] = await Promise.all([
+  const [tp, tpAnterior, caixa, depositos, regras, inter] = await Promise.all([
     totalPassDoMes(mes),
     totalPassDoMes(vizinho(mes, -1)),
     lerCaixa(),
     lerDepositos(),
     lerRegras(),
+    lerInter(),
   ]);
   let dados, anterior;
   try {
@@ -67,6 +69,7 @@ export default async function FinanceiroPage({
     previstoReferente: tpAnterior.previsto,
     previstoDoMes: tp.previsto,
     checkinsDoMes: tp.checkins,
+    inter: inter.linhas,
   });
   const aReceber = r.aReceber.reduce((t, a) => t + a.valor, 0);
   const vencido = r.vencidos.reduce((t, a) => t + a.valor, 0);
@@ -93,7 +96,7 @@ export default async function FinanceiroPage({
           <ChevronRight className="h-5 w-5" />
         </Link>
       </div>
-      <FechamentoMes f={fechamento} msg={sp.dep} cat={sp.cat} />
+      <FechamentoMes f={fechamento} msg={sp.dep} cat={sp.cat} interAte={inter.ate} interMsg={sp.inter} />
       <Link href="/admin/financeiro/balanco" className="mt-4 inline-flex h-14 w-full items-center justify-center rounded-full bg-black text-sm font-bold uppercase text-white">
         Ver balanço com gráficos (box + Mercado Pago)
       </Link>
