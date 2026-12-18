@@ -72,11 +72,11 @@ describe("previsaoDoMes", () => {
     );
     expect(p.eventos.map((e) => [e.data.slice(8), e.quem, e.valor, e.saldo])).toEqual([
       ["18", "Grazy", -400, 400],
-      ["20", "Aluguel", -5000, -4600],
-      ["20", "Depósito TotalPass (previsto)", 9000, 4400],
+      ["20", "Depósito TotalPass (previsto)", 9000, 9400],
+      ["20", "Aluguel", -5000, 4400],
       ["22", "Luz", -480, 3920],
     ]);
-    expect(p.menor).toEqual({ data: "2026-12-20", saldo: -4600 });
+    expect(p.menor).toEqual({ data: "2026-12-18", saldo: 400 });
     expect(p.fim).toBe(3920);
   });
 });

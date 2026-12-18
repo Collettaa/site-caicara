@@ -119,7 +119,7 @@ export function previsaoDoMes(
     ...contas
       .filter((i) => i.situacao !== "paga" && i.conta.valor - i.pago > 0.005)
       .map((i) => ({ data: i.vence < hoje ? hoje : i.vence, quem: i.conta.nome, valor: c(-(i.conta.valor - i.pago)), atrasada: i.vence < hoje })),
-  ].sort((a, b) => a.data.localeCompare(b.data) || a.valor - b.valor);
+  ].sort((a, b) => a.data.localeCompare(b.data) || b.valor - a.valor); // no mesmo dia, o que entra vem antes (paga depois que cai)
   let saldo = c(saldoAgora);
   let menor = { data: hoje, saldo };
   const eventos = itens.map((x) => {
