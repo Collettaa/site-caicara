@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import {
   FORMAS,
   type Forma,
+  GRUPOS,
+  type Grupo,
+  salvarConta,
   apagarLancamento,
   contasDoMes,
   dataValida,
@@ -18,6 +21,7 @@ import { mercadoPagoDoMes } from "@/lib/financeiro/mercadopago";
 import { importarExtratoInter } from "@/lib/financeiro/inter";
 import { esquecerBalanco } from "@/lib/financeiro/balanco";
 import { livroContasDoMes } from "@/lib/financeiro/livro-contas-mes";
+import { saidasParaContas } from "@/lib/caixa-livro";
 import { CATEGORIAS_ESCOLHA, type Categoria, gravarRegra } from "@/lib/financeiro/movimentos";
 import { chaveValida } from "@/lib/pendencias";
 
@@ -38,12 +42,15 @@ export async function GET(request: Request) {
   const mes = mesValido(url.searchParams.get("mes")) ?? hojeSP().slice(0, 7);
   const caixa = await lerCaixa();
   const lancamentos = caixa.lancamentos.filter((l) => l.data.startsWith(mes)).sort((a, b) => a.data.localeCompare(b.data));
-  const contas = contasDoMes(caixa, mes, hojeSP()).map((c) => ({
+  const livroMes = await livroContasDoMes(mes).catch(() => null);
+  const contas = contasDoMes(caixa, mes, hojeSP(), livroMes ? saidasParaContas(livroMes.livro) : []).map((c) => ({
     id: c.conta.id,
     nome: c.conta.nome,
     valor: c.conta.valor,
     vence: c.vence,
     situacao: c.situacao,
+    pago: c.pago,
+    pagoNoBanco: c.banco?.itens,
   }));
   let fechamento: unknown = null;
   let aviso: string | undefined;
@@ -57,7 +64,7 @@ export async function GET(request: Request) {
   // ?livro=1: livro de todas as contas (sem duplicar) + conferência pelo saldo dos bancos
   let livro = null;
   if (url.searchParams.has("livro")) {
-    const l = (await livroContasDoMes(mes)).livro;
+    const l = (livroMes ?? (await livroContasDoMes(mes))).livro;
     livro = { box: l.box, tudo: l.tudo, internas: l.internas, contas: l.contas, checagens: l.checagens, movimentos: url.searchParams.get("livro") === "tudo" ? l.movimentos : undefined };
   }
   return NextResponse.json({ mes, fechamento, aviso, lancamentos, contas, mercadoPago, livro });
@@ -70,6 +77,8 @@ export async function GET(request: Request) {
  * { "acao": "deposito_totalpass", "data", "valor" }   (mês = mês em que caiu)
  * { "acao": "regra", "contem", "categoria" }          (sempre que for X → categoria)
  * { "acao": "importar_inter", "csv" }                 (extrato do Inter em CSV; não duplica)
+ * { "acao": "conta", "id"?, "nome", "valor", "dia", "grupo", "desde", "pagaPor"?, "varia"?, "obs"? }
+ *                                                     (cadastra ou edita conta do mês; sem id = nova)
  */
 export async function POST(request: Request) {
   if (!chaveValida(request.headers.get("x-chave"))) return negado();
@@ -102,6 +111,27 @@ export async function POST(request: Request) {
       await pagarConta(conta.id, mes, data, valorValido(b.valor) ?? conta.valor, forma);
       return NextResponse.json({ ok: true }, { status: 201 });
     }
+    case "conta": {
+      const nome = textoLimpo(b.nome, 80);
+      const valor = valorValido(b.valor);
+      const dia = Math.trunc(Number(b.dia));
+      const desde = mesValido(b.desde);
+      const grupo = (GRUPOS as string[]).includes(String(b.grupo)) ? (b.grupo as Grupo) : null;
+      if (nome.length < 2 || !valor || !(dia >= 1 && dia <= 31) || !desde || !grupo) return erro("Falta nome, valor, dia (1-31), grupo ou desde (AAAA-MM).");
+      const id = b.id ? String(b.id) : null;
+      if (id && !(await lerCaixa()).contas.some((c) => c.id === id)) return NextResponse.json({ error: "Conta não encontrada." }, { status: 404 });
+      const c = await salvarConta(id, {
+        nome,
+        valor,
+        dia,
+        grupo,
+        desde,
+        obs: textoLimpo(b.obs) || undefined,
+        pagaPor: textoLimpo(b.pagaPor, 120).toLowerCase() || undefined,
+        varia: b.varia === true || undefined,
+      });
+      return NextResponse.json(c, { status: id ? 200 : 201 });
+    }
     case "importar_inter": {
       try {
         const r = await importarExtratoInter(String(b.csv ?? ""));
@@ -126,5 +156,5 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true }, { status: 201 });
     }
   }
-  return erro("acao: lancar, apagar, pagar_conta, deposito_totalpass ou regra.");
+  return erro("acao: lancar, apagar, pagar_conta, conta, deposito_totalpass, importar_inter ou regra.");
 }

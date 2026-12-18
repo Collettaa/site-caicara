@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Check, Undo2 } from "lucide-react";
 import { exigirAdmin } from "@/lib/admin-auth";
 import { type ContaDoMes, FORMAS, GRUPOS, NOME_FORMA, NOME_GRUPO, contasDoMes, hojeSP, lerCaixa, totaisContas } from "@/lib/caixa";
+import { saidasParaContas } from "@/lib/caixa-livro";
+import { livroContasDoMes } from "@/lib/financeiro/livro-contas-mes";
 import { BotaoAcao } from "../BotaoAcao";
 import { MesNav, Recado, Secao, botaoPreto, brl, campo, dataCurta, mesDe } from "../ui";
 import { desfazerPagamentoAction, encerrarContaAction, pagarContaAction, salvarContaAction } from "./actions";
@@ -23,8 +25,9 @@ export default async function ContasPage({
   const sp = await searchParams;
   const hoje = hojeSP();
   const mes = mesDe(sp.mes, hoje);
-  const dados = await lerCaixa();
-  const itens = contasDoMes(dados, mes, hoje);
+  const [dados, livroMes] = await Promise.all([lerCaixa(), mes <= hoje.slice(0, 7) ? livroContasDoMes(mes).catch(() => null) : null]);
+  // conta paga pelo Asaas ou pelo Inter dá baixa sozinha pelo nome (pagaPor): nada de lançar 2 vezes
+  const itens = contasDoMes(dados, mes, hoje, livroMes ? saidasParaContas(livroMes.livro) : []);
   const t = totaisContas(itens);
   const recemPaga = sp.pago ? itens.find((i) => i.conta.id === sp.pago && i.pagamento) : undefined;
   const dataPadrao = hoje.startsWith(mes) ? hoje : mes < hoje ? `${mes}-${String(new Date(Date.UTC(+mes.slice(0, 4), +mes.slice(5, 7), 0)).getUTCDate())}` : `${mes}-01`;
@@ -57,7 +60,7 @@ export default async function ContasPage({
       {GRUPOS.map((g) => {
         const doGrupo = itens.filter((i) => i.conta.grupo === g);
         if (!doGrupo.length) return null;
-        const falta = doGrupo.filter((i) => !i.pagamento).reduce((s, i) => s + i.conta.valor, 0);
+        const falta = doGrupo.filter((i) => i.situacao !== "paga").reduce((s, i) => s + Math.max(0, i.conta.valor - i.pago), 0);
         return (
           <section key={g} className="mt-6">
             <h2 className="flex items-baseline justify-between text-sm font-bold text-zinc-500">
@@ -94,27 +97,32 @@ export default async function ContasPage({
 }
 
 function LinhaConta({ i, mes, dataPadrao }: { i: ContaDoMes; mes: string; dataPadrao: string }) {
-  const { conta, situacao, pagamento, vence } = i;
+  const { conta, situacao, pagamento, vence, banco } = i;
+  const paga = situacao === "paga";
+  const ultimo = banco?.itens.at(-1);
   const borda = situacao === "atrasada" ? "border-red-300" : situacao === "hoje" ? "border-caicara-yellow border-2" : "border-zinc-200";
   return (
-    <li className={`rounded-3xl border bg-white p-3 ${pagamento ? "bg-zinc-50" : ""} ${borda}`}>
+    <li className={`rounded-3xl border bg-white p-3 ${paga ? "bg-zinc-50" : ""} ${borda}`}>
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1 pl-1">
-          <p className={`break-words text-lg font-bold leading-snug ${pagamento ? "text-zinc-500" : ""}`}>{conta.nome}</p>
+          <p className={`break-words text-lg font-bold leading-snug ${paga ? "text-zinc-500" : ""}`}>{conta.nome}</p>
           <p className={`text-sm ${situacao === "atrasada" ? "font-bold text-red-600" : "text-zinc-500"}`}>
             {pagamento
               ? `pago ${dataCurta(pagamento.data)} · ${pagamento.forma === "pix" ? "Pix" : NOME_FORMA[pagamento.forma]}`
-              : situacao === "atrasada"
+              : banco && ultimo
+                ? `${paga ? "pago" : `pago ${brl(banco.total)} de ${brl(conta.valor)}`} ${dataCurta(ultimo.data)} pelo ${ultimo.conta}${banco.itens.length > 1 ? ` (${banco.itens.length} vezes)` : ""} · achei sozinho`
+                : situacao === "atrasada"
                 ? `venceu ${dataCurta(vence)}`
                 : situacao === "hoje"
                   ? "vence hoje"
                   : `dia ${dataCurta(vence)}`}
             {conta.unica ? " · só este mês" : ""}
+            {conta.varia && !paga ? " · valor muda" : ""}
             {conta.obs ? ` · ${conta.obs}` : ""}
           </p>
         </div>
-        <span className={`shrink-0 font-heading text-xl font-black tabular-nums ${pagamento ? "text-zinc-400" : ""}`}>
-          {brl(pagamento?.valor ?? conta.valor)}
+        <span className={`shrink-0 font-heading text-xl font-black tabular-nums ${paga ? "text-zinc-400" : ""}`}>
+          {brl(paga ? i.pago : conta.valor)}
         </span>
         {pagamento ? (
           <div className="w-14 shrink-0">
@@ -126,13 +134,15 @@ function LinhaConta({ i, mes, dataPadrao }: { i: ContaDoMes; mes: string; dataPa
         ) : null}
       </div>
 
-      {!pagamento ? (
+      {!paga ? (
         <details className="mt-2 [&[open]>summary]:hidden">
           <summary className={`${botaoPreto} w-full cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>Paguei</summary>
           <form action={pagarContaAction.bind(null, conta.id, mes)} className="grid gap-2">
-            <p className="text-sm text-zinc-500">Confere e confirma. Vira saída no caixa na data que pagou.</p>
+            <p className="text-sm text-zinc-500">
+              Só se pagou em dinheiro ou fora do Asaas e do Inter. Pix pelo Asaas ou pelo Inter aparece aqui sozinho no dia seguinte.
+            </p>
             <div className="grid grid-cols-2 gap-2">
-              <input name="valor" inputMode="decimal" required defaultValue={String(conta.valor).replace(".", ",")} aria-label="Valor pago" className={`${campo} font-heading text-xl`} />
+              <input name="valor" inputMode="decimal" required defaultValue={String(Math.max(0, Math.round((conta.valor - i.pago) * 100) / 100) || conta.valor).replace(".", ",")} aria-label="Valor pago" className={`${campo} font-heading text-xl`} />
               <input name="data" type="date" required defaultValue={dataPadrao} aria-label="Data do pagamento" className={campo} />
             </div>
             <select name="forma" defaultValue="pix" aria-label="Como pagou" className={campo}>
@@ -186,6 +196,18 @@ function FormConta({ mes, conta }: { mes: string; conta?: ContaDoMes }) {
         ))}
       </select>
       <input name="obs" maxLength={200} defaultValue={c?.obs} placeholder="Observação (opcional). Ex.: aulas de sábado" aria-label="Observação" className={campo} />
+      <input
+        name="pagaPor"
+        maxLength={120}
+        defaultValue={c?.pagaPor}
+        placeholder="Nome no extrato (opcional). Ex.: piratininga — dá baixa sozinha"
+        aria-label="Nome como aparece no extrato do banco"
+        className={campo}
+      />
+      <label className="flex min-h-12 items-center gap-3 text-base">
+        <input type="checkbox" name="varia" value="1" defaultChecked={c?.varia} className="h-6 w-6 accent-black" />
+        Valor muda todo mês (luz, água, imposto)
+      </label>
       <label className="flex min-h-12 items-center gap-3 text-base">
         <input type="checkbox" name="unica" value="1" defaultChecked={c?.unica} className="h-6 w-6 accent-black" />
         Só este mês (conta avulsa)

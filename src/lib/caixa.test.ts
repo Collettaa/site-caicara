@@ -42,6 +42,28 @@ describe("contasDoMes", () => {
   });
 });
 
+describe("contasDoMes com o extrato", () => {
+  const saida = (quem: string, valor: number, data = "2026-11-05", c = "Inter") => ({ data, conta: c, quem, valor });
+  it("dá baixa sozinha pelo nome; fixa paga com 2 Pix; varia com qualquer valor; uma saída serve uma conta só", () => {
+    const contas = [
+      conta({ id: "g", nome: "Professora", valor: 800, pagaPor: "fulana teste" }),
+      conta({ id: "l", nome: "Luz", valor: 450, dia: 22, grupo: "casa", pagaPor: "piratininga|cpfl", varia: true }),
+      conta({ id: "x", nome: "Outra com mesmo nome", valor: 800, pagaPor: "fulana teste" }),
+      conta({ id: "a", nome: "Aluguel", valor: 5000, dia: 20, grupo: "casa", pagaPor: "dona teste" }),
+    ];
+    const banco = [saida("Fulana Teste", 400, "2026-11-04"), saida("FULANA TESTE", 400, "2026-11-06", "Asaas"), saida("Companhia Piratininga de Forca e Luz", 493.7, "2026-11-22"), saida("Dona Teste", 2000)];
+    const itens = contasDoMes({ contas, lancamentos: [] }, "2026-11", "2026-11-25", banco);
+    const por = Object.fromEntries(itens.map((i) => [i.conta.id, i]));
+    expect(por.g.situacao).toBe("paga");
+    expect(por.g.banco?.itens).toHaveLength(2);
+    expect(por.l.situacao).toBe("paga");
+    expect(por.l.pago).toBe(493.7);
+    expect(por.x.situacao).toBe("atrasada"); // as 2 saídas já foram da primeira
+    expect(por.a.situacao).toBe("atrasada"); // pagou 2.000 de 5.000
+    expect(totaisContas(itens)).toEqual({ total: 800 + 493.7 + 800 + 5000, pago: 3293.7, falta: 3800, atrasadas: 2 });
+  });
+});
+
 describe("livroDoMes", () => {
   it("junta Asaas e balcão por dia; TotalPass fica de fora do acumulado", () => {
     const asaas = {

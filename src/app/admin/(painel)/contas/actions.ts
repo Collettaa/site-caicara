@@ -30,7 +30,17 @@ export async function salvarContaAction(id: string | null, form: FormData): Prom
   if (!mes || nome.length < 2 || !valor || !(dia >= 1 && dia <= 31)) redirect(`${ROTA}?mes=${mes ?? ""}&erro=conta`);
   const unica = form.get("unica") === "1";
   const desde = id ? mesOk(form.get("desde")) ?? mes : mes;
-  await salvarConta(id, { nome, valor, dia, grupo, desde, unica: unica || undefined, obs: textoLimpo(form.get("obs")) || undefined });
+  await salvarConta(id, {
+    nome,
+    valor,
+    dia,
+    grupo,
+    desde,
+    unica: unica || undefined,
+    obs: textoLimpo(form.get("obs")) || undefined,
+    pagaPor: textoLimpo(form.get("pagaPor"), 120).toLowerCase() || undefined,
+    varia: form.get("varia") === "1" || undefined,
+  });
   revalidatePath(ROTA);
   redirect(`${ROTA}?mes=${mes}&ok=salva`);
 }

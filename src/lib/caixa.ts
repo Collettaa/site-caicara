@@ -50,6 +50,13 @@ export type Conta = {
   /** AAAA-MM: último mês (conta encerrada). */
   ate?: string;
   obs?: string;
+  /**
+   * Como aparece no extrato (Asaas, Inter): "rosangela albuquerque" ou "piratininga|cpfl".
+   * Achou saída com esse nome no mês = conta paga sozinha, sem lançar de novo no Caixa.
+   */
+  pagaPor?: string;
+  /** Valor muda todo mês (luz, imposto): qualquer pagamento achado já dá a conta por paga. */
+  varia?: boolean;
 };
 
 export type StatusEncomenda = "pedido" | "chegou" | "entregue";
@@ -130,34 +137,59 @@ export const textoLimpo = (v: unknown, max = 200) => String(v ?? "").trim().repl
 
 export type SituacaoConta = "paga" | "atrasada" | "hoje" | "aberta";
 
+export type PagoNoBanco = { data: string; conta: string; quem: string; valor: number };
+
 export type ContaDoMes = {
   conta: Conta;
   vence: string;
   situacao: SituacaoConta;
   pagamento?: Lancamento;
+  /** Pagamentos achados no extrato pelo nome (pagaPor). */
+  banco?: { total: number; itens: PagoNoBanco[] };
+  /** Quanto já foi pago (Caixa ou banco). */
+  pago: number;
 };
+
+const semAcentoCx = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Saídas do extrato que batem com o pagaPor da conta (cada saída serve a uma conta só). */
+function achadosNoBanco(conta: Conta, saidas: PagoNoBanco[], usadas: Set<PagoNoBanco>) {
+  const chaves = (conta.pagaPor ?? "").split("|").map((x) => semAcentoCx(x).trim()).filter(Boolean);
+  if (!chaves.length) return [];
+  const itens = saidas.filter((s) => !usadas.has(s) && chaves.some((k) => semAcentoCx(s.quem).includes(k)));
+  for (const s of itens) usadas.add(s);
+  return itens;
+}
 
 export function contaValeNoMes(c: Conta, mes: string) {
   if (c.unica) return c.desde === mes;
   return c.desde <= mes && (!c.ate || c.ate >= mes);
 }
 
-export function contasDoMes(dados: Pick<DadosCaixa, "contas" | "lancamentos">, mes: string, hoje: string): ContaDoMes[] {
+/** saidasDoBanco: saídas do mês no Asaas e no Inter (valor positivo), para dar baixa sozinha pelo nome. */
+export function contasDoMes(dados: Pick<DadosCaixa, "contas" | "lancamentos">, mes: string, hoje: string, saidasDoBanco: PagoNoBanco[] = []): ContaDoMes[] {
   const ultimo = diasNoMes(mes);
+  const usadas = new Set<PagoNoBanco>();
   return dados.contas
     .filter((c) => contaValeNoMes(c, mes))
     .map((conta) => {
       const vence = `${mes}-${String(Math.min(conta.dia, ultimo)).padStart(2, "0")}`;
       const pagamento = dados.lancamentos.find((l) => l.contaId === conta.id && l.mesConta === mes);
-      const situacao: SituacaoConta = pagamento ? "paga" : vence < hoje ? "atrasada" : vence === hoje ? "hoje" : "aberta";
-      return { conta, vence, situacao, pagamento };
+      const itens = achadosNoBanco(conta, saidasDoBanco, usadas);
+      const banco = itens.length ? { total: centavos(itens.reduce((t, s) => t + s.valor, 0)), itens } : undefined;
+      const pago = centavos((pagamento?.valor ?? 0) + (banco?.total ?? 0));
+      // fixa: paga quando chega a 95% (a Grazy é paga em 2 Pix); varia: qualquer pagamento achado vale
+      const quitada = Boolean(pagamento) || (banco ? (conta.varia ? banco.total > 0 : banco.total >= conta.valor * 0.95) : false);
+      const situacao: SituacaoConta = quitada ? "paga" : vence < hoje ? "atrasada" : vence === hoje ? "hoje" : "aberta";
+      return { conta, vence, situacao, pagamento, banco, pago };
     })
     .sort((a, b) => a.vence.localeCompare(b.vence) || a.conta.nome.localeCompare(b.conta.nome, "pt-BR"));
 }
 
 export function totaisContas(itens: ContaDoMes[]) {
-  const total = centavos(itens.reduce((t, i) => t + (i.pagamento?.valor ?? i.conta.valor), 0));
-  const pago = centavos(itens.filter((i) => i.pagamento).reduce((t, i) => t + i.pagamento!.valor, 0));
+  // conta paga vale o que foi pago; aberta vale o previsto (ou o que já foi pago, se passou)
+  const total = centavos(itens.reduce((t, i) => t + (i.situacao === "paga" ? i.pago : Math.max(i.conta.valor, i.pago)), 0));
+  const pago = centavos(itens.reduce((t, i) => t + i.pago, 0));
   return { total, pago, falta: centavos(total - pago), atrasadas: itens.filter((i) => i.situacao === "atrasada").length };
 }
 
@@ -357,7 +389,7 @@ export function salvarConta(id: string | null, c: Omit<Conta, "id">) {
     const atual = id ? d.contas.find((x) => x.id === id) : undefined;
     if (atual) {
       Object.assign(atual, c);
-      for (const k of ["unica", "ate", "obs"] as const) if (c[k] === undefined) delete atual[k];
+      for (const k of ["unica", "ate", "obs", "pagaPor", "varia"] as const) if (c[k] === undefined) delete atual[k];
       return atual;
     }
     const nova = { ...c, id: novoId() };

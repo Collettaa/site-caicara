@@ -2,18 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, RefreshCw, Trash2 } from "lucide-react";
 import { exigirAdmin } from "@/lib/admin-auth";
-import { FORMAS, NOME_FORMA, type DiaLivro, hojeSP } from "@/lib/caixa";
-import { livroCompleto } from "@/lib/caixa-livro";
+import { FORMAS, NOME_FORMA, hojeSP } from "@/lib/caixa";
+import { type DiaCaixa, livroCompleto } from "@/lib/caixa-livro";
+import { NOME_CONTA } from "@/lib/financeiro/livro-contas";
 import { BotaoAcao } from "../BotaoAcao";
-import { MesNav, Recado, Secao, botaoClaro, botaoPreto, brl, campo, dataCurta, diaSemana, mesDe } from "../ui";
+import { Recado, MesNav, Secao, botaoClaro, botaoPreto, brl, campo, dataCurta, diaSemana, mesDe } from "../ui";
 import { apagarLancamentoAction, lancarAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Caixa" };
 
-// Colunas do livro: no celular Dia · Entrou · Saiu · Saldo; do sm pra cima abre Asaas, Balcão, TotalPass e Acumulado.
+// Colunas do livro: no celular Dia · Entrou · Saiu · Saldo; do sm pra cima abre Asaas, Inter, À mão, Mercado Pago e TotalPass.
 const grade =
-  "grid grid-cols-[3.4rem_1fr_1fr_1fr] items-center gap-x-2 sm:grid-cols-[4.5rem_repeat(3,1fr)_1fr_1fr_1fr_1fr]";
+  "grid grid-cols-[3.4rem_1fr_1fr_1fr] items-center gap-x-2 sm:grid-cols-[4.5rem_repeat(3,1fr)_1fr_1fr_1fr_1fr_1fr]";
 const num = "text-right font-heading tabular-nums";
 const soSm = "hidden sm:block";
 
@@ -25,26 +26,42 @@ export default async function CaixaPage({
   await exigirAdmin();
   const sp = await searchParams;
   const mes = mesDe(sp.mes, hojeSP());
-  const { hoje, dias, soma, contas, asaasErro, saldoAsaas, totalpassImportado } = await livroCompleto(mes, { recarregar: Boolean(sp.atualizar) });
+  const { hoje, dias, soma, contas, asaasErro, saldos, retiradas, aportes, alertas, totalpassImportado } = await livroCompleto(mes, {
+    recarregar: Boolean(sp.atualizar),
+  });
   const faltaCobrir = Math.max(0, contas.total - soma.entrou);
   const cobertura = contas.total ? Math.min(100, Math.round((soma.entrou / contas.total) * 100)) : null;
 
   return (
     <div className="container max-w-4xl py-6">
       <MesNav rota="/admin/caixa" mes={mes} titulo="Caixa" />
-      <Link href={`/admin/caixa/contas?mes=${mes}`} className={`${botaoPreto} mt-4 w-full`}>
-        Todas as contas: Asaas + Inter + Mercado Pago, conferido
+      <Link href={`/admin/caixa/contas?mes=${mes}`} className={`${botaoPreto} mt-4 w-full ${alertas ? "bg-amber-600" : ""}`}>
+        {alertas ? `Conferência: ${alertas} para olhar` : "Conferência das 3 contas ok"} · ver tudo linha a linha
       </Link>
 
       {sp.ok ? <Recado tipo="ok">{sp.ok === "saida" ? "Saída lançada." : "Entrada lançada."}</Recado> : null}
       {sp.erro ? <Recado tipo="erro">Falta o valor ou a data.</Recado> : null}
 
-      {/* Espelho do mês */}
+      {/* Espelho do mês: box = Asaas + Inter + lançado à mão */}
       <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
-        <Placar rotulo="Entrou" valor={soma.entrou} sub={`Asaas ${brl(soma.asaas)} · balcão ${brl(soma.balcao)}`} />
-        <Placar rotulo="Saiu" valor={soma.saiu} sub={soma.taxas ? `Pix, contas e ${brl(soma.taxas)} de taxa do Asaas` : "Pix, contas pagas e gastos"} />
+        <Placar rotulo="Entrou" valor={soma.entrou} sub={`Asaas ${brl(soma.asaas)} · Inter ${brl(soma.inter)} · à mão ${brl(soma.caixa)}`} />
+        <Placar rotulo="Saiu" valor={soma.saiu} sub="contas, equipe, Pix e taxas (Asaas + Inter + à mão)" />
         <Placar rotulo="Sobrou" valor={soma.resultado} destaque sub="entrou menos saiu" />
       </div>
+      <p className="mt-2 text-sm text-zinc-600">
+        Fora do sobrou: foi para você <strong>{brl(retiradas)}</strong>
+        {aportes ? (
+          <>
+            {" "}
+            · você colocou <strong>{brl(aportes)}</strong>
+          </>
+        ) : null}{" "}
+        · Mercado Pago (conta mista) no mês: <strong>{brl(soma.mp)}</strong>.
+      </p>
+      <p className="mt-1 text-sm text-zinc-500">
+        Saldo agora: Asaas {saldos.asaas == null ? "—" : brl(saldos.asaas)} · Inter {saldos.inter == null ? "—" : brl(saldos.inter)} (pelo extrato) ·
+        Mercado Pago {saldos.mp == null ? "—" : brl(saldos.mp)}
+      </p>
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2 sm:gap-3">
         <Link href={`/admin/contas?mes=${mes}`} className="block rounded-3xl bg-white p-4 ring-1 ring-zinc-200">
@@ -78,7 +95,7 @@ export default async function CaixaPage({
             <strong>{brl(soma.totalpass)}</strong> de {soma.checkins} check-ins
           </p>
           <p className="mt-2 text-sm text-zinc-600">
-            Não soma no caixa: vira dinheiro quando a TotalPass deposita.{" "}
+            Não soma no caixa: vira dinheiro quando o depósito cai no Inter.{" "}
             {!totalpassImportado ? (
               <Link href={`/admin/financeiro?mes=${mes}#totalpass`} className="font-semibold underline">
                 Importar planilha
@@ -87,7 +104,6 @@ export default async function CaixaPage({
           </p>
         </div>
       </div>
-      {saldoAsaas !== null ? <p className="mt-3 text-sm text-zinc-500">Saldo na conta do Asaas agora: {brl(saldoAsaas)}.</p> : null}
       {asaasErro ? <p className="mt-3 rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200">{asaasErro}</p> : null}
 
       <Secao titulo="Lançar" id="lancar">
@@ -116,7 +132,8 @@ export default async function CaixaPage({
             <button className={`${botaoPreto} max-sm:col-span-2`}>Lançar</button>
           </div>
           <p className="text-xs text-zinc-500">
-            Só o que não passa pelo Asaas: dinheiro, maquininha, Pix que caiu direto no banco. Conta da equipe se paga na aba Contas.
+            Só o que não passa por banco ligado: dinheiro vivo, maquininha. Asaas, Inter e Mercado Pago já entram sozinhos — lançar de novo conta
+            em dobro.
           </p>
         </form>
       </Secao>
@@ -136,11 +153,12 @@ export default async function CaixaPage({
             <div className={`${grade} border-b-2 border-black px-4 pb-2 text-xs font-bold text-zinc-500 sm:px-5`}>
               <span>Dia</span>
               <span className={`${soSm} text-right`}>Asaas</span>
-              <span className={`${soSm} text-right`}>Balcão</span>
+              <span className={`${soSm} text-right`}>Inter</span>
+              <span className={`${soSm} text-right`}>À mão</span>
               <span className="text-right">Entrou</span>
               <span className="text-right">Saiu</span>
               <span className="text-right">Saldo</span>
-              <span className={`${soSm} text-right`}>Acumulado</span>
+              <span className={`${soSm} text-right`}>Merc. Pago</span>
               <span className={`${soSm} text-right text-[#4b3db0]`}>TotalPass*</span>
             </div>
             {[...dias].reverse().map((d) => (
@@ -149,15 +167,17 @@ export default async function CaixaPage({
             <div className={`${grade} border-t-2 border-black px-4 pt-3 font-bold sm:px-5`}>
               <span>Mês</span>
               <span className={`${num} ${soSm}`}>{brl(soma.asaas)}</span>
-              <span className={`${num} ${soSm}`}>{brl(soma.balcao)}</span>
+              <span className={`${num} ${soSm}`}>{brl(soma.inter)}</span>
+              <span className={`${num} ${soSm}`}>{brl(soma.caixa)}</span>
               <span className={num}>{brl(soma.entrou)}</span>
               <span className={num}>{brl(soma.saiu)}</span>
               <span className={`${num} ${soma.resultado < 0 ? "text-red-600" : ""}`}>{brl(soma.resultado)}</span>
-              <span className={soSm} />
+              <span className={`${num} ${soSm}`}>{brl(soma.mp)}</span>
               <span className={`${num} ${soSm} text-[#4b3db0]`}>{brl(soma.totalpass)}</span>
             </div>
             <p className="mt-3 px-4 text-xs text-zinc-500 sm:px-5">
-              Toque no dia para ver quem pagou e o que saiu. *TotalPass é previsto: não entra no saldo.
+              Asaas, Inter e À mão = entradas. Entrou, Saiu e Saldo são do box. Mercado Pago é a sua conta (mista): fora do saldo. Transferência
+              entre contas aparece cinza e não soma. *TotalPass é previsto. Toque no dia para ver cada linha.
             </p>
           </div>
         )}
@@ -165,20 +185,25 @@ export default async function CaixaPage({
 
       <div className="mt-6 grid grid-cols-2 gap-3">
         <Link href={`/admin/caixa?mes=${mes}&atualizar=1`} className={botaoClaro}>
-          <RefreshCw className="h-4 w-4" /> Atualizar Asaas
+          <RefreshCw className="h-4 w-4" /> Atualizar
         </Link>
-        <Link href={`/admin/financeiro?mes=${mes}`} className={botaoClaro}>
-          Gráficos do Asaas
+        <Link href="/admin/financeiro/balanco" className={botaoClaro}>
+          Balanço e gráficos
         </Link>
       </div>
     </div>
   );
 }
 
-function LinhaDia({ d, hoje, mes, aberto }: { d: DiaLivro; hoje: string; mes: string; aberto: boolean }) {
-  const vazio = !d.entrou && !d.saiu && !d.checkins;
+const COR_CONTA: Record<string, string> = { asaas: "bg-green-600", inter: "bg-orange-500", mp: "bg-sky-500" };
+
+function LinhaDia({ d, hoje, mes, aberto }: { d: DiaCaixa; hoje: string; mes: string; aberto: boolean }) {
+  const vazio = !d.movs.length && !d.lancamentos.length && !d.checkins;
   const ehHoje = d.dia === hoje;
   const fimDeSemana = ["sáb", "dom"].includes(diaSemana(d.dia));
+  // taxas do Asaas do dia numa linha só
+  const taxas = d.movs.filter((m) => m.natureza === "taxa").reduce((t, m) => t + m.valor, 0);
+  const linhas = d.movs.filter((m) => m.natureza !== "taxa");
   return (
     <details id={`d-${d.dia}`} open={aberto} className={`group scroll-mt-24 border-b border-zinc-100 ${ehHoje ? "bg-caicara-yellow/25" : ""}`}>
       <summary
@@ -188,26 +213,39 @@ function LinhaDia({ d, hoje, mes, aberto }: { d: DiaLivro; hoje: string; mes: st
           <span className="font-heading text-lg font-black">{d.dia.slice(8)}</span>{" "}
           <span className={`text-xs ${fimDeSemana ? "text-zinc-400" : "text-zinc-500"}`}>{ehHoje ? "hoje" : diaSemana(d.dia)}</span>
         </span>
-        <span className={`${num} ${soSm}`}>{d.asaas ? brl(d.asaas) : "–"}</span>
-        <span className={`${num} ${soSm}`}>{d.balcao ? brl(d.balcao) : "–"}</span>
+        <span className={`${num} ${soSm}`}>{d.porConta.asaas ? brl(d.porConta.asaas) : "–"}</span>
+        <span className={`${num} ${soSm}`}>{d.porConta.inter ? brl(d.porConta.inter) : "–"}</span>
+        <span className={`${num} ${soSm}`}>{d.porConta.caixa ? brl(d.porConta.caixa) : "–"}</span>
         <span className={`${num} ${vazio ? "" : "text-zinc-900"}`}>{d.entrou ? brl(d.entrou) : "–"}</span>
         <span className={num}>{d.saiu ? brl(d.saiu) : "–"}</span>
         <span className={`${num} font-bold ${d.movimento < 0 ? "text-red-600" : ""}`}>{d.movimento ? brl(d.movimento) : "–"}</span>
-        <span className={`${num} ${soSm} text-zinc-500`}>{brl(d.acumulado)}</span>
+        <span className={`${num} ${soSm} text-zinc-500`}>{d.mp ? brl(d.mp) : "–"}</span>
         <span className={`${num} ${soSm} text-[#4b3db0]`}>{d.checkins ? `${d.checkins} · ${brl(d.totalpass)}` : "–"}</span>
       </summary>
 
       <div className="grid gap-1 bg-zinc-50 px-4 pb-4 sm:px-5">
         {vazio ? <p className="py-2 text-sm text-zinc-500">Nada neste dia.</p> : null}
-        {d.itensAsaas.map((i, n) => (
-          <Item key={`a${n}`} cor="bg-green-600" titulo={i.cliente} sub={[i.descricao || null, i.origem, `${i.forma}${i.parcelas > 1 ? ` ${i.parcelas}×` : ""}`, "Asaas"].filter(Boolean).join(" · ")} valor={i.valor} />
-        ))}
+        {linhas.map((m) => {
+          const cinza = m.natureza === "interna" || m.natureza === "ajuste";
+          const fora = m.natureza === "retirada" || m.natureza === "aporte" || m.natureza === "pessoal";
+          return (
+            <Item
+              key={m.id}
+              cor={cinza ? "bg-zinc-300" : COR_CONTA[m.conta]}
+              titulo={m.quem}
+              sub={`${NOME_CONTA[m.conta]} · ${m.rotulo}${cinza ? " · entre contas, não soma" : fora ? " · fora do sobrou" : ""}`}
+              valor={m.valor}
+              apagado={cinza}
+            />
+          );
+        })}
+        {taxas ? <Item cor="bg-green-600" titulo="Taxas do Asaas" sub="cobrança, mensagem e antecipação" valor={taxas} /> : null}
         {d.lancamentos.map((l) => (
           <Item
             key={l.id}
-            cor={l.tipo === "entrada" ? "bg-green-600" : "bg-red-500"}
+            cor="bg-black"
             titulo={l.descricao}
-            sub={`${l.contaId && l.forma === "pix" ? "Pix" : NOME_FORMA[l.forma]}${l.contaId ? " · conta do mês" : ""}${l.encomendaId ? " · encomenda" : ""}`}
+            sub={`À mão · ${l.contaId && l.forma === "pix" ? "Pix" : NOME_FORMA[l.forma]}${l.contaId ? " · conta do mês" : ""}${l.encomendaId ? " · encomenda" : ""}`}
             valor={l.tipo === "saida" ? -l.valor : l.valor}
             acao={
               <BotaoAcao acao={apagarLancamentoAction.bind(null, l.id, mes)} confirmar={`Apagar "${l.descricao}" (${brl(l.valor)})?`} className="!h-10 !w-10 !px-0 text-zinc-400">
@@ -217,10 +255,6 @@ function LinhaDia({ d, hoje, mes, aberto }: { d: DiaLivro; hoje: string; mes: st
             }
           />
         ))}
-        {d.saidasAsaas.map((x, n) => (
-          <Item key={`s${n}`} cor="bg-red-300" titulo={x.quem} sub={`Pix pelo Asaas · ${x.categoria}`} valor={-x.valor} />
-        ))}
-        {d.taxas ? <Item cor="bg-red-300" titulo="Taxas do Asaas" sub="cobrança, mensagem e antecipação" valor={-d.taxas} /> : null}
         {d.checkins ? (
           <Item cor="bg-[#6250d6]" titulo={`${d.checkins} check-in${d.checkins > 1 ? "s" : ""} TotalPass`} sub="previsto, não é caixa" valor={d.totalpass} previsto />
         ) : null}
@@ -232,15 +266,31 @@ function LinhaDia({ d, hoje, mes, aberto }: { d: DiaLivro; hoje: string; mes: st
   );
 }
 
-function Item({ cor, titulo, sub, valor, acao, previsto }: { cor: string; titulo: string; sub: string; valor: number; acao?: React.ReactNode; previsto?: boolean }) {
+function Item({
+  cor,
+  titulo,
+  sub,
+  valor,
+  acao,
+  previsto,
+  apagado,
+}: {
+  cor: string;
+  titulo: string;
+  sub: string;
+  valor: number;
+  acao?: React.ReactNode;
+  previsto?: boolean;
+  apagado?: boolean;
+}) {
   return (
-    <div className="flex items-center gap-3 border-b border-zinc-200/70 py-2 last:border-0">
+    <div className={`flex items-center gap-3 border-b border-zinc-200/70 py-2 last:border-0 ${apagado ? "text-zinc-400" : ""}`}>
       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${cor}`} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{titulo}</p>
         <p className="truncate text-xs text-zinc-500">{sub}</p>
       </div>
-      <span className={`shrink-0 font-heading tabular-nums ${previsto ? "text-[#4b3db0]" : valor < 0 ? "text-red-600" : ""}`}>{brl(valor)}</span>
+      <span className={`shrink-0 font-heading tabular-nums ${previsto ? "text-[#4b3db0]" : valor < 0 && !apagado ? "text-red-600" : ""}`}>{brl(valor)}</span>
       {acao ? <div className="shrink-0">{acao}</div> : null}
     </div>
   );
