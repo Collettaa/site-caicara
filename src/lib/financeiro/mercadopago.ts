@@ -23,6 +23,7 @@ export type MesMP = { mes: string; atualizadoEm: string; saldoInicial: number | 
 export type ResumoMP = {
   mes: string;
   atualizadoEm: string;
+  saldoInicial: number | null;
   saldoFinal: number | null;
   veioDoAsaas: number;
   recebido: number;
@@ -43,6 +44,7 @@ export function resumirMP(doc: MesMP): ResumoMP {
   return {
     mes: doc.mes,
     atualizadoEm: doc.atualizadoEm,
+    saldoInicial: doc.saldoInicial,
     saldoFinal: doc.saldoFinal,
     veioDoAsaas: soma((l) => l.tipo === "veio_asaas"),
     recebido: soma((l) => l.tipo === "recebido"),

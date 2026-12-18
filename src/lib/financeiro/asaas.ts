@@ -1,6 +1,8 @@
 import { ASAAS_URL_PADRAO, asaasFetch } from "@/lib/asaas";
 import { type Cobranca, type Movimento, type ResumoMes, montarResumo } from "@/lib/financeiro/resumo";
 
+export type DadosAsaas = { resumo: ResumoMes; saldo: number; extrato: Movimento[]; nomePorPagamento: Record<string, string> };
+
 // A conta da Caiçara é uma só; a chave da loja é a que está valendo (16/10/2026).
 const cfg = () => ({
   url: process.env.LOJA_ASAAS_URL ?? ASAAS_URL_PADRAO,
@@ -36,10 +38,10 @@ export const hojeSP = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Americ
 
 export const financeiroAtivo = () => Boolean(process.env.LOJA_ASAAS_API_KEY);
 
-const cache = new Map<string, { em: number; valor: Promise<{ resumo: ResumoMes; saldo: number }> }>();
+const cache = new Map<string, { em: number; valor: Promise<DadosAsaas> }>();
 const CACHE_MS = 5 * 60 * 1000;
 
-async function buscar(mes: string, hoje: string) {
+async function buscar(mes: string, hoje: string): Promise<DadosAsaas> {
   const { inicio, fim, criadaDesde } = limites(mes);
   const [pagasOuNoMes, pagasNoMes, abertas, extrato, clientes, saldo] = await Promise.all([
     tudo<Cobranca>(`/payments?dateCreated[ge]=${criadaDesde}&dateCreated[le]=${fim}`),
@@ -53,7 +55,9 @@ async function buscar(mes: string, hoje: string) {
   const porId = new Map<string, Cobranca>();
   for (const c of [...pagasOuNoMes, ...pagasNoMes, ...abertas]) porId.set(c.id, c);
   const nomes = new Map(clientes.map((c) => [c.id, c.name]));
-  return { resumo: montarResumo(mes, hoje, [...porId.values()], extrato, nomes), saldo: saldo.balance };
+  const nomePorPagamento: Record<string, string> = {};
+  for (const c of porId.values()) nomePorPagamento[c.id] = nomes.get(c.customer) ?? "";
+  return { resumo: montarResumo(mes, hoje, [...porId.values()], extrato, nomes), saldo: saldo.balance, extrato, nomePorPagamento };
 }
 
 /** Mês do Asaas, guardado 5 min (abrir a aba de novo não refaz 10 chamadas). */

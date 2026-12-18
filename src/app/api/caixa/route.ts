@@ -17,6 +17,7 @@ import { fechamentoDoMes } from "@/lib/financeiro/fechamento-mes";
 import { mercadoPagoDoMes } from "@/lib/financeiro/mercadopago";
 import { importarExtratoInter } from "@/lib/financeiro/inter";
 import { esquecerBalanco } from "@/lib/financeiro/balanco";
+import { livroContasDoMes } from "@/lib/financeiro/livro-contas-mes";
 import { CATEGORIAS_ESCOLHA, type Categoria, gravarRegra } from "@/lib/financeiro/movimentos";
 import { chaveValida } from "@/lib/pendencias";
 
@@ -53,7 +54,13 @@ export async function GET(request: Request) {
   }
   const mp = await mercadoPagoDoMes(mes).catch(() => null);
   const mercadoPago = mp && { saldoFinal: mp.saldoFinal, atualizadoEm: mp.atualizadoEm, entrou: mp.entrou, veioDoAsaas: mp.veioDoAsaas, recebido: mp.recebido, saiu: mp.saiu, saiuSemNome: mp.saiuSemNome };
-  return NextResponse.json({ mes, fechamento, aviso, lancamentos, contas, mercadoPago });
+  // ?livro=1: livro de todas as contas (sem duplicar) + conferência pelo saldo dos bancos
+  let livro = null;
+  if (url.searchParams.has("livro")) {
+    const l = (await livroContasDoMes(mes)).livro;
+    livro = { box: l.box, tudo: l.tudo, internas: l.internas, contas: l.contas, checagens: l.checagens, movimentos: url.searchParams.get("livro") === "tudo" ? l.movimentos : undefined };
+  }
+  return NextResponse.json({ mes, fechamento, aviso, lancamentos, contas, mercadoPago, livro });
 }
 
 /**

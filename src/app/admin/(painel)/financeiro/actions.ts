@@ -8,6 +8,7 @@ import { apagarDeposito, gravarDeposito } from "@/lib/financeiro/fechamento";
 import { CATEGORIAS_ESCOLHA, type Categoria, gravarRegra } from "@/lib/financeiro/movimentos";
 import { esquecerBalanco } from "@/lib/financeiro/balanco";
 import { importarExtratoInter, textoDoArquivo } from "@/lib/financeiro/inter";
+import { confirmarCategoria, desfazerConfirmacao } from "@/lib/financeiro/livro-contas-mes";
 import { checkinsDaPlanilha, importarCheckins, lerXlsx } from "@/lib/financeiro/totalpass";
 
 /** Planilha de tokens da TotalPass (.xlsx). Importar de novo não duplica. */
@@ -68,14 +69,30 @@ export async function importarInterAction(form: FormData): Promise<void> {
   voltar(`inter=ok-${r.novas}`);
 }
 
+/** "Está certo" numa categoria de saída do mês (tela Todas as contas). Guarda o total: se mudar depois, avisa. */
+export async function confirmarCategoriaAction(form: FormData): Promise<void> {
+  await exigirAdmin();
+  const mes = String(form.get("mes") ?? "");
+  const categoria = String(form.get("categoria") ?? "");
+  if (!/^\d{4}-\d{2}$/.test(mes) || !categoria) redirect("/admin/caixa/contas");
+  if (form.get("desfazer")) await desfazerConfirmacao(mes, categoria);
+  else await confirmarCategoria(mes, categoria, Number(form.get("total")) || 0, Number(form.get("itens")) || 0);
+  revalidatePath("/admin/caixa/contas");
+  redirect(`/admin/caixa/contas?mes=${mes}&conf=ok#saidas`);
+}
+
 export async function categorizarAction(form: FormData): Promise<void> {
   await exigirAdmin();
   const mes = String(form.get("mes") ?? "");
   const quem = String(form.get("quem") ?? "").trim();
   const categoria = String(form.get("categoria") ?? "") as Categoria;
   const volta = /^\d{4}-\d{2}$/.test(mes) ? mes : "";
-  if (!quem || !CATEGORIAS_ESCOLHA.includes(categoria)) redirect(`/admin/financeiro?mes=${volta}&cat=erro#fechamento`);
+  // a tela "Todas as contas" do Caixa usa o mesmo seletor
+  const destino = form.get("volta") === "contas" ? `/admin/caixa/contas?mes=${volta}` : `/admin/financeiro?mes=${volta}`;
+  if (!quem || !CATEGORIAS_ESCOLHA.includes(categoria)) redirect(`${destino}&cat=erro#saidas`);
   await gravarRegra(quem, categoria);
+  await esquecerBalanco();
   revalidatePath("/admin/financeiro");
-  redirect(`/admin/financeiro?mes=${volta}&cat=ok#fechamento`);
+  revalidatePath("/admin/caixa/contas");
+  redirect(`${destino}&cat=ok#saidas`);
 }

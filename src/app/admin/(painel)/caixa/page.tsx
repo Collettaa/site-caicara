@@ -32,6 +32,9 @@ export default async function CaixaPage({
   return (
     <div className="container max-w-4xl py-6">
       <MesNav rota="/admin/caixa" mes={mes} titulo="Caixa" />
+      <Link href={`/admin/caixa/contas?mes=${mes}`} className={`${botaoPreto} mt-4 w-full`}>
+        Todas as contas: Asaas + Inter + Mercado Pago, conferido
+      </Link>
 
       {sp.ok ? <Recado tipo="ok">{sp.ok === "saida" ? "Saída lançada." : "Entrada lançada."}</Recado> : null}
       {sp.erro ? <Recado tipo="erro">Falta o valor ou a data.</Recado> : null}

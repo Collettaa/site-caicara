@@ -38,6 +38,8 @@ export type Movimento = {
   date: string;
   description?: string | null;
   paymentId?: string | null;
+  /** Saldo da conta logo depois deste movimento (o Asaas manda). */
+  balance?: number;
 };
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
