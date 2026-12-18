@@ -64,6 +64,15 @@ describe("contasDoMes com o extrato", () => {
   });
 });
 
+describe("contasDoMes com extrato do Inter velho", () => {
+  it("venceu depois do último extrato: não chama de atrasada", () => {
+    const itens = contasDoMes({ contas: [conta({ dia: 10 }), conta({ id: "b", nome: "Antes", dia: 3 })], lancamentos: [] }, "2026-12", "2026-12-18", [], "2026-12-05");
+    const por = Object.fromEntries(itens.map((i) => [i.conta.id, i]));
+    expect(por.c1).toMatchObject({ situacao: "aberta", semExtrato: true });
+    expect(por.b.situacao).toBe("atrasada");
+  });
+});
+
 describe("livroDoMes", () => {
   it("junta Asaas e balcão por dia; TotalPass fica de fora do acumulado", () => {
     const asaas = {

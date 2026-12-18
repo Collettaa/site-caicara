@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Check, Undo2 } from "lucide-react";
 import { exigirAdmin } from "@/lib/admin-auth";
-import { type ContaDoMes, FORMAS, GRUPOS, NOME_FORMA, NOME_GRUPO, contasDoMes, hojeSP, lerCaixa, totaisContas } from "@/lib/caixa";
-import { saidasParaContas } from "@/lib/caixa-livro";
+import { type ContaDoMes, FORMAS, GRUPOS, NOME_FORMA, NOME_GRUPO, hojeSP, lerCaixa, totaisContas } from "@/lib/caixa";
+import { contasComBanco, previsaoComBanco } from "@/lib/caixa-livro";
 import { livroContasDoMes } from "@/lib/financeiro/livro-contas-mes";
 import { BotaoAcao } from "../BotaoAcao";
 import { MesNav, Recado, Secao, botaoPreto, brl, campo, dataCurta, mesDe } from "../ui";
@@ -27,7 +27,9 @@ export default async function ContasPage({
   const mes = mesDe(sp.mes, hoje);
   const [dados, livroMes] = await Promise.all([lerCaixa(), mes <= hoje.slice(0, 7) ? livroContasDoMes(mes).catch(() => null) : null]);
   // conta paga pelo Asaas ou pelo Inter dá baixa sozinha pelo nome (pagaPor): nada de lançar 2 vezes
-  const itens = contasDoMes(dados, mes, hoje, livroMes ? saidasParaContas(livroMes.livro) : []);
+  const { itens, extratoAte } = await contasComBanco(dados, mes, hoje, livroMes?.livro ?? null);
+  const previsao = livroMes && hoje.startsWith(mes) ? previsaoComBanco(hoje, livroMes.livro, livroMes.fechamento, itens) : null;
+  const interVelho = extratoAte && mes <= hoje.slice(0, 7) && extratoAte < (hoje.startsWith(mes) ? hoje : `${mes}-28`);
   const t = totaisContas(itens);
   const recemPaga = sp.pago ? itens.find((i) => i.conta.id === sp.pago && i.pagamento) : undefined;
   const dataPadrao = hoje.startsWith(mes) ? hoje : mes < hoje ? `${mes}-${String(new Date(Date.UTC(+mes.slice(0, 4), +mes.slice(5, 7), 0)).getUTCDate())}` : `${mes}-01`;
@@ -49,6 +51,41 @@ export default async function ContasPage({
         <p className="mt-3 rounded-2xl bg-red-600 p-3 font-semibold text-white">
           {t.atrasadas} conta{t.atrasadas > 1 ? "s" : ""} passou do dia.
         </p>
+      ) : null}
+
+      {interVelho ? (
+        <p className="mt-3 rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200">
+          Extrato do Inter só até {dataCurta(extratoAte!)}. Conta paga pelo Inter depois disso ainda não aparece: suba o CSV novo no Financeiro.
+        </p>
+      ) : null}
+
+      {previsao ? (
+        <section id="previsao" className="mt-6 scroll-mt-24 rounded-3xl bg-white p-4 ring-1 ring-zinc-200">
+          <h2 className="flex items-baseline justify-between gap-2">
+            <span className="font-heading text-xl font-black uppercase">Até o fim do mês</span>
+            <span className={`text-sm font-bold ${previsao.menor.saldo < 0 ? "text-red-600" : "text-green-700"}`}>
+              {previsao.menor.saldo < 0 ? `falta ${brl(-previsao.menor.saldo)} em ${dataCurta(previsao.menor.data)}` : "dá para pagar tudo"}
+            </span>
+          </h2>
+          <p className="mt-1 text-sm text-zinc-500">Saldo de agora (Asaas + Inter) + TotalPass que falta cair − contas que faltam. Mensalidade que ainda vai entrar não conta: é o pior caso.</p>
+          <ul className="mt-3 grid gap-1 text-sm">
+            <li className="flex justify-between border-b border-zinc-100 py-1.5 font-semibold">
+              <span>Hoje · saldo</span>
+              <span className="font-heading tabular-nums">{brl(previsao.saldoAgora)}</span>
+            </li>
+            {previsao.eventos.map((e, n) => (
+              <li key={n} className="grid grid-cols-[3.5rem_1fr_auto_auto] items-baseline gap-2 border-b border-zinc-100 py-1.5 last:border-0">
+                <span className="text-zinc-500">{dataCurta(e.data)}</span>
+                <span className="truncate">
+                  {e.quem}
+                  {e.atrasada ? <span className="font-bold text-red-600"> · atrasada</span> : null}
+                </span>
+                <span className={`font-heading tabular-nums ${e.valor < 0 ? "text-red-600" : "text-green-700"}`}>{brl(e.valor)}</span>
+                <span className={`w-24 text-right font-heading font-bold tabular-nums ${e.saldo < 0 ? "text-red-600" : ""}`}>{brl(e.saldo)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {itens.length === 0 ? (
@@ -118,6 +155,7 @@ function LinhaConta({ i, mes, dataPadrao }: { i: ContaDoMes; mes: string; dataPa
                   : `dia ${dataCurta(vence)}`}
             {conta.unica ? " · só este mês" : ""}
             {conta.varia && !paga ? " · valor muda" : ""}
+            {i.semExtrato ? " · venceu depois do último extrato do Inter" : ""}
             {conta.obs ? ` · ${conta.obs}` : ""}
           </p>
         </div>

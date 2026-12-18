@@ -6,7 +6,6 @@ import {
   type Grupo,
   salvarConta,
   apagarLancamento,
-  contasDoMes,
   dataValida,
   hojeSP,
   lancar,
@@ -21,7 +20,7 @@ import { mercadoPagoDoMes } from "@/lib/financeiro/mercadopago";
 import { importarExtratoInter } from "@/lib/financeiro/inter";
 import { esquecerBalanco } from "@/lib/financeiro/balanco";
 import { livroContasDoMes } from "@/lib/financeiro/livro-contas-mes";
-import { saidasParaContas } from "@/lib/caixa-livro";
+import { contasComBanco, previsaoComBanco } from "@/lib/caixa-livro";
 import { CATEGORIAS_ESCOLHA, type Categoria, gravarRegra } from "@/lib/financeiro/movimentos";
 import { chaveValida } from "@/lib/pendencias";
 
@@ -43,7 +42,9 @@ export async function GET(request: Request) {
   const caixa = await lerCaixa();
   const lancamentos = caixa.lancamentos.filter((l) => l.data.startsWith(mes)).sort((a, b) => a.data.localeCompare(b.data));
   const livroMes = await livroContasDoMes(mes).catch(() => null);
-  const contas = contasDoMes(caixa, mes, hojeSP(), livroMes ? saidasParaContas(livroMes.livro) : []).map((c) => ({
+  const { itens: contasMes } = await contasComBanco(caixa, mes, hojeSP(), livroMes?.livro ?? null);
+  const previsao = livroMes && hojeSP().startsWith(mes) ? previsaoComBanco(hojeSP(), livroMes.livro, livroMes.fechamento, contasMes) : null;
+  const contas = contasMes.map((c) => ({
     id: c.conta.id,
     nome: c.conta.nome,
     valor: c.conta.valor,
@@ -51,6 +52,7 @@ export async function GET(request: Request) {
     situacao: c.situacao,
     pago: c.pago,
     pagoNoBanco: c.banco?.itens,
+    semExtrato: c.semExtrato,
   }));
   let fechamento: unknown = null;
   let aviso: string | undefined;
@@ -67,7 +69,7 @@ export async function GET(request: Request) {
     const l = (livroMes ?? (await livroContasDoMes(mes))).livro;
     livro = { box: l.box, tudo: l.tudo, internas: l.internas, contas: l.contas, checagens: l.checagens, movimentos: url.searchParams.get("livro") === "tudo" ? l.movimentos : undefined };
   }
-  return NextResponse.json({ mes, fechamento, aviso, lancamentos, contas, mercadoPago, livro });
+  return NextResponse.json({ mes, fechamento, aviso, lancamentos, contas, previsao, mercadoPago, livro });
 }
 
 /**
@@ -75,7 +77,7 @@ export async function GET(request: Request) {
  * { "acao": "apagar", "id" }
  * { "acao": "pagar_conta", "contaId", "mes", "data", "valor"?, "forma"? }
  * { "acao": "deposito_totalpass", "data", "valor" }   (mês = mês em que caiu)
- * { "acao": "regra", "contem", "categoria" }          (sempre que for X → categoria)
+ * { "acao": "regra", "contem", "categoria", "conta"? } (sempre que for X → categoria; conta "mp" = só no Mercado Pago)
  * { "acao": "importar_inter", "csv" }                 (extrato do Inter em CSV; não duplica)
  * { "acao": "conta", "id"?, "nome", "valor", "dia", "grupo", "desde", "pagaPor"?, "varia"?, "obs"? }
  *                                                     (cadastra ou edita conta do mês; sem id = nova)
@@ -152,7 +154,9 @@ export async function POST(request: Request) {
       const contem = textoLimpo(b.contem, 80);
       const categoria = String(b.categoria) as Categoria;
       if (contem.length < 3 || !CATEGORIAS_ESCOLHA.includes(categoria)) return erro(`contem (3+ letras) e categoria: ${CATEGORIAS_ESCOLHA.join(", ")}.`);
-      await gravarRegra(contem, categoria);
+      // conta "mp": só no Mercado Pago (conta mista) — marca a saída como do box
+      await gravarRegra(contem, categoria, b.conta === "mp" ? "mp" : undefined);
+      await esquecerBalanco();
       return NextResponse.json({ ok: true }, { status: 201 });
     }
   }

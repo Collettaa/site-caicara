@@ -5,7 +5,22 @@ import { botaoClaro, botaoPreto, brl, campo, dataCurta, nomeMes } from "../ui";
 import { categorizarAction, depositoTotalPassAction, importarInterAction } from "./actions";
 
 // Topo do Financeiro: o mês inteiro numa tela — o que entrou de cada fonte, as taxas e o que vai cair.
-export function FechamentoMes({ f, msg, cat, interAte, interMsg }: { f: Fechamento; msg?: string; cat?: string; interAte?: string | null; interMsg?: string }) {
+export function FechamentoMes({
+  f,
+  msg,
+  cat,
+  interAte,
+  interMsg,
+  deVerdade,
+}: {
+  f: Fechamento;
+  msg?: string;
+  cat?: string;
+  interAte?: string | null;
+  interMsg?: string;
+  /** Livro de todas as contas: o quanto o saldo dos bancos do box mudou e o que foi para o Gabriel. */
+  deVerdade?: { valor: number; paraVoce: number } | null;
+}) {
   const tp = f.totalpass;
   const balcaoTotal = FORMAS.reduce((t, k) => t + f.balcao[k], 0);
   const linhas: { rotulo: string; valor: number | null; nota?: string }[] = [
@@ -36,6 +51,13 @@ export function FechamentoMes({ f, msg, cat, interAte, interMsg }: { f: Fechamen
         <Bloco rotulo="Saiu" valor={-(f.saiu + f.taxas)} cor="bg-zinc-100" />
         <Bloco rotulo="Ficou" valor={f.resultado} cor={f.resultado < 0 ? "bg-red-700 text-white" : "bg-zinc-900 text-white"} />
       </div>
+      <p className="mt-1 text-xs text-zinc-500">O Ficou já desconta o seu salário fixo de R$ 1.500.</p>
+      {deVerdade ? (
+        <p className="mt-2 rounded-2xl bg-zinc-100 p-3 text-sm">
+          <strong>Sobrou de verdade: {brl(deVerdade.valor)}</strong> — o quanto o saldo do Asaas + Inter + Caixa mudou no mês (bate com os bancos).
+          {deVerdade.paraVoce > 0 ? ` Foram ${brl(deVerdade.paraVoce)} para a sua conta e cartão, parte do box e parte sua.` : ""}
+        </p>
+      ) : null}
 
       <table className="mt-4 w-full text-sm sm:text-base">
         <tbody>

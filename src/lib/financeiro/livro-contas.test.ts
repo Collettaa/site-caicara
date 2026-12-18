@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { lerExtratoInter } from "./inter";
-import { casarTransferencias, montarLivroContas, type Mov } from "./livro-contas";
+import { casarTransferencias, montarLivroContas, movsMP, type Mov } from "./livro-contas";
 import type { LinhaMP } from "./mercadopago";
 import type { Movimento } from "./resumo";
 
@@ -104,5 +104,19 @@ describe("casarTransferencias", () => {
     const movs = [m("a", "asaas", "2026-11-01", -100, "interna"), m("b", "inter", "2026-11-09", 100, "interna"), m("c", "inter", "2026-11-02", 99, "interna")];
     casarTransferencias(movs);
     expect(movs.every((x) => !x.par)).toBe(true);
+  });
+});
+
+describe("movsMP com regra só do Mercado Pago", () => {
+  const linha = (nome: string | null, valor: number): LinhaMP => ({ data: "2026-11-10", valor, tipo: "pagamento", nome, id: nome ?? "x" });
+  it("marca do box só com regra conta mp; regra geral não vale no MP; pessoal não vira box", () => {
+    const regras = [
+      { contem: "vivo fixo", categoria: "telefone" as const, conta: "mp" as const },
+      { contem: "loja teste", categoria: "pessoal" as const, conta: "mp" as const },
+      { contem: "mercado teste", categoria: "material" as const },
+    ];
+    const m = movsMP([linha("Vivo Fixo SP", -129.99), linha("Loja Teste", -40), linha("Mercado Teste", -30), linha(null, -500)], regras);
+    expect(m.map((x) => Boolean(x.doBox))).toEqual([true, false, false, false]);
+    expect(m[0].rotulo).toBe("Celular e internet (do box, pelo Mercado Pago)");
   });
 });

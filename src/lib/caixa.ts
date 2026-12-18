@@ -148,6 +148,8 @@ export type ContaDoMes = {
   banco?: { total: number; itens: PagoNoBanco[] };
   /** Quanto já foi pago (Caixa ou banco). */
   pago: number;
+  /** Venceu depois do último extrato do Inter: pode estar paga e só não ter aparecido ainda. */
+  semExtrato?: boolean;
 };
 
 const semAcentoCx = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -167,7 +169,14 @@ export function contaValeNoMes(c: Conta, mes: string) {
 }
 
 /** saidasDoBanco: saídas do mês no Asaas e no Inter (valor positivo), para dar baixa sozinha pelo nome. */
-export function contasDoMes(dados: Pick<DadosCaixa, "contas" | "lancamentos">, mes: string, hoje: string, saidasDoBanco: PagoNoBanco[] = []): ContaDoMes[] {
+export function contasDoMes(
+  dados: Pick<DadosCaixa, "contas" | "lancamentos">,
+  mes: string,
+  hoje: string,
+  saidasDoBanco: PagoNoBanco[] = [],
+  /** Último dia do extrato do Inter: conta que venceu depois disso não é chamada de atrasada. */
+  extratoAte?: string | null,
+): ContaDoMes[] {
   const ultimo = diasNoMes(mes);
   const usadas = new Set<PagoNoBanco>();
   return dados.contas
@@ -180,8 +189,9 @@ export function contasDoMes(dados: Pick<DadosCaixa, "contas" | "lancamentos">, m
       const pago = centavos((pagamento?.valor ?? 0) + (banco?.total ?? 0));
       // fixa: paga quando chega a 95% (a Grazy é paga em 2 Pix); varia: qualquer pagamento achado vale
       const quitada = Boolean(pagamento) || (banco ? (conta.varia ? banco.total > 0 : banco.total >= conta.valor * 0.95) : false);
-      const situacao: SituacaoConta = quitada ? "paga" : vence < hoje ? "atrasada" : vence === hoje ? "hoje" : "aberta";
-      return { conta, vence, situacao, pagamento, banco, pago };
+      const semExtrato = !quitada && vence < hoje && Boolean(extratoAte) && vence > extratoAte!;
+      const situacao: SituacaoConta = quitada ? "paga" : semExtrato ? "aberta" : vence < hoje ? "atrasada" : vence === hoje ? "hoje" : "aberta";
+      return { conta, vence, situacao, pagamento, banco, pago, ...(semExtrato ? { semExtrato } : {}) };
     })
     .sort((a, b) => a.vence.localeCompare(b.vence) || a.conta.nome.localeCompare(b.conta.nome, "pt-BR"));
 }

@@ -1,7 +1,7 @@
 import type { Lancamento } from "@/lib/caixa";
 import { type LinhaInter, tipoEntradaInter } from "@/lib/financeiro/inter";
 import type { LinhaMP } from "@/lib/financeiro/mercadopago";
-import { NOME_CATEGORIA, type Regra, categorizar, contraparte, semAcento } from "@/lib/financeiro/movimentos";
+import { FORA_DO_RESULTADO, NOME_CATEGORIA, type Categoria, type Regra, categorizar, contraparte, semAcento } from "@/lib/financeiro/movimentos";
 import type { Movimento } from "@/lib/financeiro/resumo";
 
 // Livro de TODAS as contas do mês (Gabriel, 18/12/2026): Asaas, Inter, Mercado Pago e o que foi lançado
@@ -38,6 +38,8 @@ export type Mov = {
   saldo: number | null;
   /** id da outra perna, quando é transferência casada. */
   par?: string;
+  /** Saída do Mercado Pago (conta mista) que uma regra dele marcou como do box. */
+  doBox?: boolean;
 };
 
 export type ResumoConta = {
@@ -60,7 +62,17 @@ export type LivroContas = {
   movimentos: Mov[];
   contas: ResumoConta[];
   /** Box = Asaas + Inter + Caixa. Mercado Pago é conta mista e fica no "tudo". */
-  box: { entrou: number; saiu: number; ficou: number; retiradas: number; aportes: number };
+  box: {
+    entrou: number;
+    saiu: number;
+    ficou: number;
+    retiradas: number;
+    aportes: number;
+    /** O quanto o saldo de Asaas + Inter + Caixa mudou no mês: o "sobrou" que bate com os bancos. */
+    deVerdade: number;
+    /** ficou − deVerdade: o que foi para a conta/cartão do Gabriel (líquido do que voltou e do que pagou do box). */
+    paraVoce: number;
+  };
   tudo: { entrou: number; saiu: number; ficou: number };
   internas: number;
   checagens: Checagem[];
@@ -115,7 +127,15 @@ export function movsInter(linhas: LinhaInter[], mes: string, regras: Regra[]): M
     });
 }
 
-export function movsMP(linhas: LinhaMP[]): Mov[] {
+/** Categoria de uma saída do Mercado Pago pelas regras dele só do MP; null = conta mista (não é do box). */
+function boxNoMP(quem: string, regras: Regra[]): Categoria | null {
+  const t = semAcento(quem);
+  for (const r of [...regras].reverse())
+    if (r.conta === "mp" && r.contem && t.includes(semAcento(r.contem))) return FORA_DO_RESULTADO.has(r.categoria) || r.categoria === "sem" ? null : r.categoria;
+  return null;
+}
+
+export function movsMP(linhas: LinhaMP[], regras: Regra[] = []): Mov[] {
   return linhas.map((l, i) => {
     const base = { id: `mp:${l.id || i}:${l.data}:${l.valor}`, conta: "mp" as const, data: l.data, valor: c(l.valor), saldo: null };
     const quem = l.nome ?? (l.valor < 0 ? "Pix enviado (o MP não diz para quem)" : "Mercado Pago");
@@ -128,8 +148,11 @@ export function movsMP(linhas: LinhaMP[]): Mov[] {
         return { ...base, quem, natureza: "ajuste", rotulo: "Reservado pelo MP" };
       case "rendimento":
         return { ...base, quem, natureza: "entrada", rotulo: "Rendimento" };
-      default:
+      default: {
+        const cat = l.valor < 0 && l.nome ? boxNoMP(l.nome, regras) : null;
+        if (cat) return { ...base, quem, natureza: "saida", rotulo: `${NOME_CATEGORIA[cat]} (do box, pelo Mercado Pago)`, doBox: true };
         return { ...base, quem, natureza: l.valor < 0 ? "saida" : "entrada", rotulo: l.valor < 0 ? "Saída (conta mista)" : "Recebido (conta mista)" };
+      }
     }
   });
 }
@@ -151,7 +174,7 @@ export function movsCaixa(lancamentos: Pick<Lancamento, "id" | "data" | "tipo" |
 
 /** Casa transferência entre contas: saída de uma com entrada de mesmo valor em outra, até 3 dias depois. */
 export function casarTransferencias(movs: Mov[]): void {
-  const podeSair = (m: Mov) => m.valor < 0 && (m.natureza === "interna" || m.natureza === "retirada" || (m.conta === "mp" && m.natureza === "saida"));
+  const podeSair = (m: Mov) => m.valor < 0 && (m.natureza === "interna" || m.natureza === "retirada" || (m.conta === "mp" && m.natureza === "saida" && !m.doBox));
   const podeEntrar = (saida: Mov, m: Mov) => {
     if (m.valor <= 0 || m.par || m.conta === saida.conta || m.conta === "caixa") return false;
     if (m.natureza === "interna" || m.natureza === "aporte") return true;
@@ -203,7 +226,7 @@ export function montarLivroContas(p: EntradaLivro): LivroContas {
   const movs: Mov[] = [
     ...(p.asaas ? movsAsaas(p.asaas.extrato, p.mes, p.regras, p.asaas.nomePorPagamento) : []),
     ...(p.inter ? movsInter(p.inter.linhas, p.mes, p.regras) : []),
-    ...(p.mp ? movsMP(p.mp.linhas) : []),
+    ...(p.mp ? movsMP(p.mp.linhas, p.regras) : []),
     ...movsCaixa(p.lancamentos, p.mes),
   ];
   casarTransferencias(movs);
@@ -216,12 +239,13 @@ export function montarLivroContas(p: EntradaLivro): LivroContas {
   contas.push(resumoConta("caixa", movs));
 
   const soma = (f: (m: Mov) => boolean) => c(movs.filter(f).reduce((t, m) => t + m.valor, 0));
-  const doBox = (m: Mov) => m.conta !== "mp";
+  const doBox = (m: Mov) => m.conta !== "mp" || Boolean(m.doBox);
   // Entrou e saiu são líquidos por natureza: antecipação descontada fica na entrada, estorno na saída.
   const ehEntrada = (m: Mov) => m.natureza === "entrada" || (m.natureza === "ajuste" && m.valor > 0);
   const ehSaida = (m: Mov) => m.natureza === "saida" || m.natureza === "taxa" || (m.natureza === "ajuste" && m.valor < 0);
   const boxEntrou = soma((m) => doBox(m) && ehEntrada(m));
   const boxSaiu = c(-soma((m) => doBox(m) && ehSaida(m)));
+  const deVerdade = soma((m) => m.conta !== "mp");
   const tudoEntrou = soma(ehEntrada);
   const tudoSaiu = c(-soma(ehSaida));
 
@@ -260,7 +284,7 @@ export function montarLivroContas(p: EntradaLivro): LivroContas {
   }
   if (p.fechamento) {
     // As saídas do Resumo (por categoria) e as do livro (linha a linha) saem das mesmas contas por caminhos diferentes.
-    const doLivro = c(-soma((m) => doBox(m) && m.natureza === "saida"));
+    const doLivro = c(-soma((m) => m.conta !== "mp" && m.natureza === "saida")); // o Resumo não lê o MP
     const doResumo = c(p.fechamento.saiu - p.fechamento.salario);
     checagens.push(
       Math.abs(doLivro - doResumo) < 0.02
@@ -298,7 +322,9 @@ export function montarLivroContas(p: EntradaLivro): LivroContas {
       saiu: boxSaiu,
       ficou: c(boxEntrou - boxSaiu),
       retiradas: c(-soma((m) => doBox(m) && m.natureza === "retirada")),
-      aportes: soma((m) => doBox(m) && m.natureza === "aporte"),
+      aportes: soma((m) => m.conta !== "mp" && m.natureza === "aporte"),
+      deVerdade,
+      paraVoce: c(boxEntrou - boxSaiu - deVerdade),
     },
     tudo: { entrou: tudoEntrou, saiu: tudoSaiu, ficou: c(tudoEntrou - tudoSaiu) },
     internas: c(soma((m) => m.natureza === "interna" && m.valor > 0)),

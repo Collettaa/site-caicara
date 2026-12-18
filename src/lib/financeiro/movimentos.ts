@@ -53,7 +53,8 @@ export const FORA_DO_RESULTADO = new Set<Categoria>(["pessoal", "interna", "gabr
 
 export const SALARIO_GABRIEL = 1500;
 
-export type Regra = { contem: string; categoria: Categoria; em?: string };
+/** conta "mp": regra só do Mercado Pago (conta mista): marca a saída como do box. */
+export type Regra = { contem: string; categoria: Categoria; em?: string; conta?: "mp" };
 
 export const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -82,7 +83,7 @@ export function contraparte(descricao: string | null | undefined): string {
 /** Regras dele primeiro (a última gravada vale), depois as padrão. */
 export function categorizar(texto: string, regras: Regra[]): Categoria {
   const t = semAcento(texto);
-  for (const r of [...regras].reverse()) if (r.contem && t.includes(semAcento(r.contem))) return r.categoria;
+  for (const r of [...regras].reverse()) if (!r.conta && r.contem && t.includes(semAcento(r.contem))) return r.categoria;
   for (const r of REGRAS_PADRAO) if (t.includes(r.contem)) return r.categoria;
   return "sem";
 }
@@ -119,10 +120,10 @@ export function porCategoria(saidas: Saida[]): BlocoCategoria[] {
 const loja = armazem<{ regras: Regra[] }>("categorias.json", () => ({ regras: [] }));
 export const lerRegras = async () => (await loja.ler()).regras;
 
-export function gravarRegra(contem: string, categoria: Categoria) {
+export function gravarRegra(contem: string, categoria: Categoria, conta?: "mp") {
   const chave = semAcento(contem).slice(0, 80);
   return loja.alterar((d) => {
-    d.regras = d.regras.filter((r) => semAcento(r.contem) !== chave);
-    if (chave) d.regras.push({ contem: chave, categoria, em: new Date().toISOString() });
+    d.regras = d.regras.filter((r) => semAcento(r.contem) !== chave || r.conta !== conta);
+    if (chave) d.regras.push({ contem: chave, categoria, em: new Date().toISOString(), ...(conta ? { conta } : {}) });
   });
 }

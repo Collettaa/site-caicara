@@ -9,6 +9,7 @@ import { importarTotalPassAction } from "./actions";
 import { FechamentoMes } from "./FechamentoMes";
 import { lerCaixa } from "@/lib/caixa";
 import { lerDepositos, montarFechamento } from "@/lib/financeiro/fechamento";
+import { livroContasDoMes } from "@/lib/financeiro/livro-contas-mes";
 import { lerRegras } from "@/lib/financeiro/movimentos";
 import { lerInter } from "@/lib/financeiro/inter";
 import { Acumulado, BarrasPorDia, BarrasSimples, Legenda } from "./Graficos";
@@ -59,6 +60,7 @@ export default async function FinanceiroPage({
     return <Aviso texto="O Asaas não respondeu agora. Toque em Atualizar daqui a pouco." mes={mes} />;
   }
   const { resumo: r, saldo } = dados;
+  const livroMes = await livroContasDoMes(mes).catch(() => null);
   const fechamento = montarFechamento({
     mes,
     asaas: r,
@@ -96,7 +98,14 @@ export default async function FinanceiroPage({
           <ChevronRight className="h-5 w-5" />
         </Link>
       </div>
-      <FechamentoMes f={fechamento} msg={sp.dep} cat={sp.cat} interAte={inter.ate} interMsg={sp.inter} />
+      <FechamentoMes
+        f={fechamento}
+        msg={sp.dep}
+        cat={sp.cat}
+        interAte={inter.ate}
+        interMsg={sp.inter}
+        deVerdade={livroMes && { valor: livroMes.livro.box.deVerdade, paraVoce: livroMes.livro.box.paraVoce }}
+      />
       <Link href="/admin/financeiro/balanco" className="mt-4 inline-flex h-14 w-full items-center justify-center rounded-full bg-black text-sm font-bold uppercase text-white">
         Ver balanço com gráficos (box + Mercado Pago)
       </Link>

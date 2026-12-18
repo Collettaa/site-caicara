@@ -26,7 +26,7 @@ export default async function CaixaPage({
   await exigirAdmin();
   const sp = await searchParams;
   const mes = mesDe(sp.mes, hojeSP());
-  const { hoje, dias, soma, contas, asaasErro, saldos, retiradas, aportes, alertas, totalpassImportado } = await livroCompleto(mes, {
+  const { hoje, dias, soma, contas, previsao, asaasErro, saldos, alertas, totalpassImportado } = await livroCompleto(mes, {
     recarregar: Boolean(sp.atualizar),
   });
   const faltaCobrir = Math.max(0, contas.total - soma.entrou);
@@ -46,22 +46,51 @@ export default async function CaixaPage({
       <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
         <Placar rotulo="Entrou" valor={soma.entrou} sub={`Asaas ${brl(soma.asaas)} · Inter ${brl(soma.inter)} · à mão ${brl(soma.caixa)}`} />
         <Placar rotulo="Saiu" valor={soma.saiu} sub="contas, equipe, Pix e taxas (Asaas + Inter + à mão)" />
-        <Placar rotulo="Sobrou" valor={soma.resultado} destaque sub="entrou menos saiu" />
+        <Placar rotulo="Sobrou no box" valor={soma.resultado} sub="entrou menos saiu" />
       </div>
-      <p className="mt-2 text-sm text-zinc-600">
-        Fora do sobrou: foi para você <strong>{brl(retiradas)}</strong>
-        {aportes ? (
-          <>
-            {" "}
-            · você colocou <strong>{brl(aportes)}</strong>
-          </>
-        ) : null}{" "}
-        · Mercado Pago (conta mista) no mês: <strong>{brl(soma.mp)}</strong>.
-      </p>
+      <div className="mt-2 rounded-3xl bg-black p-4 text-white">
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="text-sm font-semibold text-caicara-yellow">Sobrou de verdade</span>
+          <span className={`font-heading text-2xl font-black tabular-nums ${soma.deVerdade < 0 ? "text-red-400" : ""}`}>{brl(soma.deVerdade)}</span>
+        </p>
+        <p className="mt-1 text-sm text-zinc-300">
+          {soma.paraVoce > 0 ? (
+            <>
+              Foi <strong className="text-white">{brl(soma.paraVoce)}</strong> para a sua conta e cartão (parte é do box, parte é sua).{" "}
+            </>
+          ) : soma.paraVoce < 0 ? (
+            <>
+              Você colocou <strong className="text-white">{brl(-soma.paraVoce)}</strong> no box.{" "}
+            </>
+          ) : null}
+          É o quanto o saldo do Asaas + Inter + à mão mudou no mês: bate com os bancos.
+        </p>
+      </div>
       <p className="mt-1 text-sm text-zinc-500">
-        Saldo agora: Asaas {saldos.asaas == null ? "—" : brl(saldos.asaas)} · Inter {saldos.inter == null ? "—" : brl(saldos.inter)} (pelo extrato) ·
+        Mercado Pago (sua conta, mista) no mês: {brl(soma.mp)} · Saldo agora: Asaas {saldos.asaas == null ? "—" : brl(saldos.asaas)} · Inter {saldos.inter == null ? "—" : brl(saldos.inter)} (pelo extrato) ·
         Mercado Pago {saldos.mp == null ? "—" : brl(saldos.mp)}
       </p>
+
+      {previsao ? (
+        <Link
+          href={`/admin/contas?mes=${mes}#previsao`}
+          className={`mt-3 block rounded-3xl p-4 ring-1 ${previsao.menor.saldo < 0 ? "bg-red-50 ring-red-300" : "bg-white ring-zinc-200"}`}
+        >
+          <p className="text-sm font-semibold text-zinc-500">Até o fim do mês</p>
+          <p className="mt-1 text-lg">
+            {previsao.menor.saldo < 0 ? (
+              <>
+                <strong className="text-red-600">Vai faltar {brl(-previsao.menor.saldo)}</strong> em {dataCurta(previsao.menor.data)}.
+              </>
+            ) : (
+              <>
+                Dá para pagar tudo. Menor saldo: <strong>{brl(previsao.menor.saldo)}</strong> em {dataCurta(previsao.menor.data)}.
+              </>
+            )}
+          </p>
+          <p className="mt-1 text-sm text-zinc-500">Saldo de agora + TotalPass que falta cair − contas que faltam. Sem contar mensalidade que ainda vai entrar.</p>
+        </Link>
+      ) : null}
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2 sm:gap-3">
         <Link href={`/admin/contas?mes=${mes}`} className="block rounded-3xl bg-white p-4 ring-1 ring-zinc-200">
