@@ -38,7 +38,9 @@ describe("montarResumo", () => {
     { id: "t2", type: "PAYMENT_FEE", value: -1.99, date: "2026-10-05" },
     { id: "t3", type: "RECEIVABLE_ANTICIPATION_GROSS_CREDIT", value: 290, date: "2026-10-09" },
     { id: "t4", type: "RECEIVABLE_ANTICIPATION_FEE", value: -10, date: "2026-10-09" },
-    { id: "t5", type: "TRANSFER", value: -400, date: "2026-10-10" },
+    { id: "t5", type: "TRANSFER", value: -400, date: "2026-10-10", description: "Transação via Pix com chave para CPFL" },
+    { id: "t7", type: "PIX_TRANSACTION_DEBIT_REFUND", value: 13, date: "2026-10-11" },
+    { id: "t8", type: "TRANSFER", value: -50, date: "2026-09-29" },
     { id: "t6", type: "PAYMENT_RECEIVED", value: 65, date: "2026-09-30" },
   ];
   const r = montarResumo("2026-10", "2026-10-16", cobrancas, extrato, nomes);
@@ -51,12 +53,15 @@ describe("montarResumo", () => {
     expect(cartao).toMatchObject({ cliente: "Bruno", valor: 300, descricao: "Plano trimestral", caiEm: "2026-11-08" });
   });
 
-  it("extrato do mês: caiu, antecipação, taxas e transferência", () => {
+  it("extrato do mês: caiu, antecipação, taxas e cada saída (Pix enviado não é 'transferência para o banco')", () => {
     expect(r.caiuNaConta).toBe(170);
     expect(r.antecipacaoLiquida).toBe(290);
     expect(r.taxas).toBe(1.99);
     expect(r.taxaAntecipacao).toBe(10);
-    expect(r.transferencias).toBe(400);
+    expect(r.saidas).toEqual([
+      { data: "2026-10-10", descricao: "Transação via Pix com chave para CPFL", valor: 400, tipo: "TRANSFER" },
+      { data: "2026-10-11", descricao: "Estorno de Pix", valor: -13, tipo: "PIX_TRANSACTION_DEBIT_REFUND" },
+    ]);
   });
 
   it("vencido e a receber calculados na hora pelo vencimento", () => {

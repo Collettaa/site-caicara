@@ -39,7 +39,7 @@ export default async function CaixaPage({
       {/* Espelho do mês */}
       <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
         <Placar rotulo="Entrou" valor={soma.entrou} sub={`Asaas ${brl(soma.asaas)} · balcão ${brl(soma.balcao)}`} />
-        <Placar rotulo="Saiu" valor={soma.saiu} sub={soma.taxas ? `com ${brl(soma.taxas)} de taxa do Asaas` : "contas pagas e gastos"} />
+        <Placar rotulo="Saiu" valor={soma.saiu} sub={soma.taxas ? `Pix, contas e ${brl(soma.taxas)} de taxa do Asaas` : "Pix, contas pagas e gastos"} />
         <Placar rotulo="Sobrou" valor={soma.resultado} destaque sub="entrou menos saiu" />
       </div>
 
@@ -213,6 +213,9 @@ function LinhaDia({ d, hoje, mes, aberto }: { d: DiaLivro; hoje: string; mes: st
               </BotaoAcao>
             }
           />
+        ))}
+        {d.saidasAsaas.map((x, n) => (
+          <Item key={`s${n}`} cor="bg-red-300" titulo={x.quem} sub={`Pix pelo Asaas · ${x.categoria}`} valor={-x.valor} />
         ))}
         {d.taxas ? <Item cor="bg-red-300" titulo="Taxas do Asaas" sub="cobrança, mensagem e antecipação" valor={-d.taxas} /> : null}
         {d.checkins ? (

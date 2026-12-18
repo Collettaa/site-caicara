@@ -82,6 +82,8 @@ export type Pagamento = {
   caiEm: string | null; // cartão: quando o dinheiro chega (sem antecipação)
 };
 
+export type SaidaExtrato = { data: string; descricao: string; valor: number; tipo: string };
+
 export type Aberto = { vencimento: string; cliente: string; descricao: string; origem: Origem; valor: number };
 
 export type Dia = { dia: string; total: number; porOrigem: Record<Origem, number> };
@@ -97,7 +99,8 @@ export type ResumoMes = {
   antecipacaoLiquida: number;
   taxas: number;
   taxaAntecipacao: number;
-  transferencias: number;
+  /** Tudo que saiu do Asaas no mês fora taxa e antecipação (Pix enviado, conta paga), positivo. Estorno vem negativo. */
+  saidas: SaidaExtrato[];
   /** Taxas do Asaas (cobrança, mensagem, antecipação) por dia, positivo. */
   taxasPorDia: Record<string, number>;
   aReceber: Aberto[];
@@ -107,6 +110,8 @@ export type ResumoMes = {
 const TIPOS_TAXA = [
   "PAYMENT_FEE", "PAYMENT_MESSAGING_NOTIFICATION_FEE", "INSTANT_TEXT_MESSAGE_FEE", "PAYMENT_DUNNING_REQUEST_FEE", "RECEIVABLE_ANTICIPATION_FEE",
 ];
+/** Entrada de cobrança e antecipação: não são saída. */
+const TIPOS_ENTRADA = ["PAYMENT_RECEIVED", "RECEIVABLE_ANTICIPATION_GROSS_CREDIT", "RECEIVABLE_ANTICIPATION_DEBIT"];
 const dentro = (data: string | null | undefined, mes: string) => Boolean(data && data.startsWith(mes));
 const centavos = (v: number) => Math.round(v * 100) / 100;
 
@@ -192,7 +197,11 @@ export function montarResumo(
     antecipacaoLiquida: soma(["RECEIVABLE_ANTICIPATION_GROSS_CREDIT", "RECEIVABLE_ANTICIPATION_DEBIT"]),
     taxas: -soma(["PAYMENT_FEE", "PAYMENT_MESSAGING_NOTIFICATION_FEE", "INSTANT_TEXT_MESSAGE_FEE", "PAYMENT_DUNNING_REQUEST_FEE"]),
     taxaAntecipacao: -soma(["RECEIVABLE_ANTICIPATION_FEE"]),
-    transferencias: -soma(["TRANSFER"]),
+    // Antes: tudo como "transferência para o banco". Pix enviado é TRANSFER, e quase nunca vai para o banco.
+    saidas: extrato
+      .filter((m) => dentro(m.date, mes) && !TIPOS_TAXA.includes(m.type) && !TIPOS_ENTRADA.includes(m.type))
+      .map((m) => ({ data: m.date, descricao: m.description ?? (m.value > 0 ? "Estorno de Pix" : m.type), valor: centavos(-m.value), tipo: m.type }))
+      .sort((a, b) => a.data.localeCompare(b.data)),
     taxasPorDia: extrato
       .filter((x) => TIPOS_TAXA.includes(x.type) && dentro(x.date, mes))
       .reduce<Record<string, number>>((t, x) => ({ ...t, [x.date]: centavos((t[x.date] ?? 0) - x.value) }), {}),

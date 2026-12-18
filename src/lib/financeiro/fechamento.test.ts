@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mesVizinho, montarFechamento } from "@/lib/financeiro/fechamento";
+import { fechamentoCsv, mesVizinho, montarFechamento } from "@/lib/financeiro/fechamento";
 
 describe("fechamento do mês", () => {
   const base = {
@@ -23,6 +23,43 @@ describe("fechamento do mês", () => {
     expect(f.entrou).toBe(11470); // 1000 + 170 + 10300 (os 9.367,90 de novembro não entram)
     expect(f.taxas).toBe(40);
     expect(f.liquido).toBe(11430);
+  });
+
+  it("saídas: Caixa + salário fixo entram; antes a saída de 999 era ignorada", () => {
+    const f = montarFechamento(base);
+    expect(f.saiu).toBe(2499); // 999 do Caixa + 1.500 de salário
+    expect(f.resultado).toBe(8931); // 11.470 − 40 − 2.499
+    expect(f.saidas.map((b) => b.categoria)).toEqual(["salario", "outros"]);
+  });
+
+  it("Pix do Asaas: conta, luz e pessoa sem regra saem; conta do Gabriel e entre contas ficam fora", () => {
+    const f = montarFechamento({
+      ...base,
+      lancamentos: [],
+      asaas: {
+        ...base.asaas,
+        saidas: [
+          { data: "2026-11-06", descricao: "Transação via Pix com QR Code para TELEFONICA", valor: 121.59, tipo: "TRANSFER" },
+          { data: "2026-11-07", descricao: "Transação via Pix com chave para C F CAICARA ", valor: 1250, tipo: "TRANSFER" },
+          { data: "2026-11-08", descricao: "Transação via Pix com chave para Gabriel Collet", valor: 500, tipo: "TRANSFER" },
+          { data: "2026-11-13", descricao: "Transação via Pix com chave para Diogo M", valor: 170, tipo: "TRANSFER" },
+          { data: "2026-11-14", descricao: "Estorno de Pix", valor: -13, tipo: "PIX_TRANSACTION_DEBIT_REFUND" },
+          { data: "2026-10-31", descricao: "Transação via Pix com chave para X", valor: 99, tipo: "TRANSFER" },
+        ],
+      },
+      regras: [{ contem: "diogo m", categoria: "equipe" }],
+    });
+    expect(f.saiu).toBe(1778.59); // 121,59 + 170 − 13 + 1.500
+    expect(f.fora.map((b) => [b.categoria, b.valor])).toEqual([
+      ["interna", 1250],
+      ["gabriel", 500],
+    ]);
+    expect(f.semCategoria).toEqual([]);
+    expect(f.saidas.find((b) => b.categoria === "outros")?.valor).toBe(-13);
+    expect(f.saidas.find((b) => b.categoria === "equipe")?.valor).toBe(170);
+    const csv = fechamentoCsv(f);
+    expect(csv).toContain("saida;2026-11-06;asaas;Celular e internet;TELEFONICA;-121,59");
+    expect(csv).toContain("fora_do_resultado;2026-11-08;asaas;Foi para a conta do Gabriel;Gabriel Collet;-500,00");
   });
 
   it("confere o depósito do dia 20 com o previsto do mês anterior", () => {

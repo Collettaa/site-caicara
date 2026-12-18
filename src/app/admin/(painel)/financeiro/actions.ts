@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { exigirAdmin } from "@/lib/admin-auth";
 import { dataValida, valorValido } from "@/lib/caixa";
 import { apagarDeposito, gravarDeposito } from "@/lib/financeiro/fechamento";
+import { CATEGORIAS_ESCOLHA, type Categoria, gravarRegra } from "@/lib/financeiro/movimentos";
 import { checkinsDaPlanilha, importarCheckins, lerXlsx } from "@/lib/financeiro/totalpass";
 
 /** Planilha de tokens da TotalPass (.xlsx). Importar de novo não duplica. */
@@ -43,4 +44,17 @@ export async function depositoTotalPassAction(form: FormData): Promise<void> {
   await gravarDeposito(mes, valor as number, data);
   revalidatePath("/admin/financeiro");
   voltar("dep=ok");
+}
+
+/** Saída sem categoria: escolher uma vez vale para todas as próximas com o mesmo nome. */
+export async function categorizarAction(form: FormData): Promise<void> {
+  await exigirAdmin();
+  const mes = String(form.get("mes") ?? "");
+  const quem = String(form.get("quem") ?? "").trim();
+  const categoria = String(form.get("categoria") ?? "") as Categoria;
+  const volta = /^\d{4}-\d{2}$/.test(mes) ? mes : "";
+  if (!quem || !CATEGORIAS_ESCOLHA.includes(categoria)) redirect(`/admin/financeiro?mes=${volta}&cat=erro#fechamento`);
+  await gravarRegra(quem, categoria);
+  revalidatePath("/admin/financeiro");
+  redirect(`/admin/financeiro?mes=${volta}&cat=ok#fechamento`);
 }

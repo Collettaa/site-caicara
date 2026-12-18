@@ -1,10 +1,11 @@
 import { NOME_FORMA, FORMAS } from "@/lib/caixa";
 import type { Fechamento } from "@/lib/financeiro/fechamento";
+import { CATEGORIAS_ESCOLHA, NOME_CATEGORIA, type Saida } from "@/lib/financeiro/movimentos";
 import { botaoClaro, botaoPreto, brl, campo, dataCurta, nomeMes } from "../ui";
-import { depositoTotalPassAction } from "./actions";
+import { categorizarAction, depositoTotalPassAction } from "./actions";
 
 // Topo do Financeiro: o mês inteiro numa tela — o que entrou de cada fonte, as taxas e o que vai cair.
-export function FechamentoMes({ f, msg }: { f: Fechamento; msg?: string }) {
+export function FechamentoMes({ f, msg, cat }: { f: Fechamento; msg?: string; cat?: string }) {
   const tp = f.totalpass;
   const balcaoTotal = FORMAS.reduce((t, k) => t + f.balcao[k], 0);
   const linhas: { rotulo: string; valor: number | null; nota?: string }[] = [
@@ -23,12 +24,15 @@ export function FechamentoMes({ f, msg }: { f: Fechamento; msg?: string }) {
   return (
     <section id="fechamento" className="mt-6 scroll-mt-24 rounded-3xl bg-white p-5 ring-1 ring-zinc-200 sm:p-6">
       <h2 className="font-heading text-2xl font-black uppercase">Resumo de {nomeMes(f.mes)}</h2>
-      <p className="mt-1 text-sm text-zinc-500">Dinheiro que entrou de verdade. Check-in da TotalPass não entra aqui: vira dinheiro no dia 20 do mês seguinte.</p>
+      <p className="mt-1 text-sm text-zinc-500">
+        Dinheiro que entrou e saiu de verdade. Check-in da TotalPass não entra: vira dinheiro no dia 20 do mês seguinte. Inter e Mercado
+        Pago ainda não estão ligados: o que sai deles não aparece aqui.
+      </p>
 
       <div className="mt-4 grid grid-cols-3 gap-2">
         <Bloco rotulo="Entrou" valor={f.entrou} cor="bg-caicara-yellow" />
-        <Bloco rotulo="Taxas" valor={-f.taxas} cor="bg-zinc-100" />
-        <Bloco rotulo="Ficou" valor={f.liquido} cor="bg-zinc-900 text-white" />
+        <Bloco rotulo="Saiu" valor={-(f.saiu + f.taxas)} cor="bg-zinc-100" />
+        <Bloco rotulo="Ficou" valor={f.resultado} cor={f.resultado < 0 ? "bg-red-700 text-white" : "bg-zinc-900 text-white"} />
       </div>
 
       <table className="mt-4 w-full text-sm sm:text-base">
@@ -57,6 +61,85 @@ export function FechamentoMes({ f, msg }: { f: Fechamento; msg?: string }) {
       {balcaoTotal === 0 ? (
         <p className="mt-2 text-xs text-zinc-500">Nada lançado no Caixa neste mês (dinheiro, Pix no banco). Lance na aba Caixa para entrar aqui.</p>
       ) : null}
+
+      <h3 className="mt-6 text-sm font-bold uppercase tracking-[0.12em] text-zinc-500">Saiu por categoria</h3>
+      <div className="mt-2 divide-y divide-zinc-100">
+        {f.saidas.map((b) => (
+          <details key={b.categoria} className="py-2">
+            <summary className="flex cursor-pointer justify-between gap-2">
+              <span>
+                {b.nome} <span className="text-xs text-zinc-500">({b.itens.length})</span>
+              </span>
+              <span className="font-semibold tabular-nums text-red-700">− {brl(b.valor)}</span>
+            </summary>
+            <Itens itens={b.itens} />
+          </details>
+        ))}
+        <div className="flex justify-between py-2">
+          <span>Taxas do Asaas e antecipação</span>
+          <span className="font-semibold tabular-nums text-red-700">− {brl(f.taxas)}</span>
+        </div>
+      </div>
+
+      {f.semCategoria.length ? (
+        <div className="mt-4 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200">
+          <p className="text-sm font-bold">Sem categoria ({f.semCategoria.length}): conta como saída do box até você dizer o que é</p>
+          <p className="text-xs text-zinc-600">Escolha uma vez: vale para todos os próximos com o mesmo nome.</p>
+          {cat === "ok" ? <p className="mt-1 text-sm font-semibold text-green-700">Guardado.</p> : null}
+          {cat === "erro" ? <p className="mt-1 text-sm font-semibold text-red-700">Escolha uma categoria.</p> : null}
+          <ul className="mt-2 grid gap-2">
+            {semRepetir(f.semCategoria).map((s) => (
+              <li key={s.contraparte}>
+                <form action={categorizarAction} className="grid grid-cols-[1fr_auto] items-center gap-2">
+                  <input type="hidden" name="mes" value={f.mes} />
+                  <input type="hidden" name="quem" value={s.contraparte} />
+                  <span className="col-span-2 min-w-0 truncate text-sm">
+                    {s.contraparte} <span className="text-zinc-500">· {brl(s.valor)}{s.vezes > 1 ? ` em ${s.vezes}×` : ` em ${dataCurta(s.data)}`}</span>
+                  </span>
+                  <select name="categoria" defaultValue="" className={`${campo} h-12 text-base`} aria-label={`Categoria de ${s.contraparte}`}>
+                    <option value="" disabled>
+                      O que é?
+                    </option>
+                    {CATEGORIAS_ESCOLHA.map((c) => (
+                      <option key={c} value={c}>
+                        {NOME_CATEGORIA[c]}
+                      </option>
+                    ))}
+                  </select>
+                  <button className={`${botaoPreto} h-12`}>Ok</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {f.fora.length ? (
+        <>
+          <h3 className="mt-6 text-sm font-bold uppercase tracking-[0.12em] text-zinc-500">Saiu, mas não é despesa do box</h3>
+          <div className="mt-2 divide-y divide-zinc-100">
+            {f.fora.map((b) => (
+              <details key={b.categoria} className="py-2">
+                <summary className="flex cursor-pointer justify-between gap-2 text-zinc-600">
+                  <span>
+                    {b.nome} <span className="text-xs">({b.itens.length})</span>
+                  </span>
+                  <span className="tabular-nums">{brl(b.valor)}</span>
+                </summary>
+                <Itens itens={b.itens} />
+              </details>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-zinc-500">
+            O que foi para a sua conta paga conta do box por lá: vai aparecer quando o Mercado Pago estiver ligado. Seu salário entra fixo
+            acima (R$ 1.500).
+          </p>
+        </>
+      ) : null}
+
+      <a href={`/admin/financeiro.csv?mes=${f.mes}&tipo=fechamento`} className={`${botaoClaro} mt-4 w-full`}>
+        CSV do fechamento
+      </a>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl bg-zinc-50 p-4">
@@ -97,6 +180,35 @@ export function FechamentoMes({ f, msg }: { f: Fechamento; msg?: string }) {
       </div>
     </section>
   );
+}
+
+function Itens({ itens }: { itens: Saida[] }) {
+  return (
+    <ul className="mt-1 grid gap-1 pl-2 text-sm text-zinc-600">
+      {itens.map((s, n) => (
+        <li key={n} className="flex justify-between gap-2">
+          <span className="min-w-0 truncate">
+            {dataCurta(s.data)} · {s.contraparte}
+            {s.conta === "caixa" && s.categoria !== "salario" ? " · Caixa" : ""}
+          </span>
+          <span className="shrink-0 tabular-nums">{brl(s.valor)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Mesmo nome junto: escolher uma vez resolve todos. */
+function semRepetir(itens: Saida[]) {
+  const m = new Map<string, Saida & { vezes: number }>();
+  for (const s of itens) {
+    const a = m.get(s.contraparte);
+    if (a) {
+      a.valor = Math.round((a.valor + s.valor) * 100) / 100;
+      a.vezes += 1;
+    } else m.set(s.contraparte, { ...s, vezes: 1 });
+  }
+  return [...m.values()].sort((a, b) => b.valor - a.valor);
 }
 
 function Bloco({ rotulo, valor, cor }: { rotulo: string; valor: number; cor: string }) {

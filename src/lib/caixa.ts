@@ -236,12 +236,17 @@ export type DiaLivro = {
   totalpass: number;
   checkins: number;
   itensAsaas: ItemAsaas[];
+  /** Pix enviados e contas pagas pelo Asaas (só os do box: conta do Gabriel e entre contas ficam fora). */
+  saidasAsaas: SaidaAsaas[];
   lancamentos: Lancamento[];
 };
+
+export type SaidaAsaas = { quem: string; categoria: string; valor: number };
 
 export type EntradaAsaas = {
   porDia: Map<string, ItemAsaas[]>;
   taxasPorDia: Map<string, number>;
+  saidasPorDia?: Map<string, SaidaAsaas[]>;
 };
 
 export function livroDoMes(
@@ -262,7 +267,10 @@ export function livroDoMes(
     const asaasTotal = centavos(itensAsaas.reduce((t, i) => t + i.valor, 0));
     const balcao = centavos(doDia.filter((l) => l.tipo === "entrada").reduce((t, l) => t + l.valor, 0));
     const taxas = centavos(asaas?.taxasPorDia.get(dia) ?? 0);
-    const saiu = centavos(doDia.filter((l) => l.tipo === "saida").reduce((t, l) => t + l.valor, 0) + taxas);
+    const saidasAsaas = asaas?.saidasPorDia?.get(dia) ?? [];
+    const saiu = centavos(
+      doDia.filter((l) => l.tipo === "saida").reduce((t, l) => t + l.valor, 0) + saidasAsaas.reduce((t, x) => t + x.valor, 0) + taxas,
+    );
     const entrou = centavos(asaasTotal + balcao);
     const movimento = centavos(entrou - saiu);
     acumulado = centavos(acumulado + movimento);
@@ -278,6 +286,7 @@ export function livroDoMes(
       totalpass: centavos(totalpass?.repasse[n - 1] ?? 0),
       checkins: totalpass?.porDia[n - 1] ?? 0,
       itensAsaas,
+      saidasAsaas,
       lancamentos: doDia,
     });
   }
@@ -307,6 +316,7 @@ export function livroCsv(dias: DiaLivro[]): string {
   for (const d of dias) {
     for (const i of d.itensAsaas) linhas.push([d.dia, "entrada", "Asaas", esc(`${i.cliente} · ${i.descricao || i.origem}`), i.forma, num(i.valor)].join(";"));
     for (const l of d.lancamentos) linhas.push([d.dia, l.tipo, "Caixa", esc(l.descricao), NOME_FORMA[l.forma], num(l.tipo === "saida" ? -l.valor : l.valor)].join(";"));
+    for (const x of d.saidasAsaas) linhas.push([d.dia, "saida", "Asaas", esc(`${x.quem} · ${x.categoria}`), "Pix", num(-x.valor)].join(";"));
     if (d.taxas) linhas.push([d.dia, "saida", "Asaas", "Taxas do Asaas", "", num(-d.taxas)].join(";"));
     if (d.checkins) linhas.push([d.dia, "previsto", "TotalPass", `${d.checkins} check-ins (não é caixa)`, "", num(d.totalpass)].join(";"));
   }

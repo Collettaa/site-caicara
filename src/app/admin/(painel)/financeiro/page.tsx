@@ -9,6 +9,7 @@ import { importarTotalPassAction } from "./actions";
 import { FechamentoMes } from "./FechamentoMes";
 import { lerCaixa } from "@/lib/caixa";
 import { lerDepositos, montarFechamento } from "@/lib/financeiro/fechamento";
+import { lerRegras } from "@/lib/financeiro/movimentos";
 import { Acumulado, BarrasPorDia, BarrasSimples, Legenda } from "./Graficos";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ function vizinho(mes: string, passo: number) {
 export default async function FinanceiroPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mes?: string; origem?: string; dia?: string; atualizar?: string; tp?: string; novos?: string; dep?: string }>;
+  searchParams: Promise<{ mes?: string; origem?: string; dia?: string; atualizar?: string; tp?: string; novos?: string; dep?: string; cat?: string }>;
 }) {
   await exigirAdmin();
   const sp = await searchParams;
@@ -38,7 +39,13 @@ export default async function FinanceiroPage({
   if (!financeiroAtivo()) {
     return <Aviso texto="Chave do Asaas não configurada no servidor." />;
   }
-  const [tp, tpAnterior, caixa, depositos] = await Promise.all([totalPassDoMes(mes), totalPassDoMes(vizinho(mes, -1)), lerCaixa(), lerDepositos()]);
+  const [tp, tpAnterior, caixa, depositos, regras] = await Promise.all([
+    totalPassDoMes(mes),
+    totalPassDoMes(vizinho(mes, -1)),
+    lerCaixa(),
+    lerDepositos(),
+    lerRegras(),
+  ]);
   let dados, anterior;
   try {
     [dados, anterior] = await Promise.all([
@@ -54,6 +61,8 @@ export default async function FinanceiroPage({
     mes,
     asaas: r,
     lancamentos: caixa.lancamentos,
+    contas: caixa.contas,
+    regras,
     depositos,
     previstoReferente: tpAnterior.previsto,
     previstoDoMes: tp.previsto,
@@ -84,7 +93,7 @@ export default async function FinanceiroPage({
           <ChevronRight className="h-5 w-5" />
         </Link>
       </div>
-      <FechamentoMes f={fechamento} msg={sp.dep} />
+      <FechamentoMes f={fechamento} msg={sp.dep} cat={sp.cat} />
 
       <h2 className="mt-8 font-heading text-2xl font-black uppercase">Asaas em detalhe</h2>
 
@@ -216,10 +225,14 @@ export default async function FinanceiroPage({
         </div>
       </Secao>
 
-      <Secao titulo="Saiu">
+      <Secao titulo="Saiu do Asaas">
         <Linha rotulo="Taxas do Asaas" valor={r.taxas} />
         <Linha rotulo="Taxa de antecipação" valor={r.taxaAntecipacao} />
-        <Linha rotulo="Transferido para o banco" valor={r.transferencias} nota="não é gasto: é o dinheiro indo para a sua conta" />
+        <Linha
+          rotulo={`Pix enviados e contas pagas (${r.saidas.length})`}
+          valor={r.saidas.reduce((t, x) => t + x.valor, 0)}
+          nota="cada um, com categoria, no Resumo do mês lá em cima"
+        />
       </Secao>
 
       {r.vencidos.length ? (
