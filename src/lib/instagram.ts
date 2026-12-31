@@ -77,7 +77,7 @@ export const regrasPadrao = (): Regras => ({
       palavras: ["horario", "horarios", "grade", "que horas"],
       resposta:
         "Cross: seg a sex 6h, 7h, 8h, 9h, 12h, 16h15, 18h30, 19h30 e 20h30 (quarta é dia de Hybrid, mesmos horários). " +
-        "Sábado 10h e domingo 9h. Futevôlei na praia: seg a qui 6h, 7h, 8h, 17h30, 18h30 e 19h30. " +
+        "Sábado e domingo às 8h. Futevôlei na praia: seg a qui 6h, 7h, 8h, 17h30, 18h30 e 19h30. " +
         `A primeira semana de cross é grátis! Agenda pelo WhatsApp: ${WHATS}`,
     },
     {

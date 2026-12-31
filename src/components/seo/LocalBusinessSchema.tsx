@@ -36,14 +36,14 @@ export function LocalBusinessSchema() {
       {
         "@type": "OpeningHoursSpecification",
         dayOfWeek: "Saturday",
-        opens: "10:00:00",
-        closes: "11:00:00",
+        opens: "08:00:00",
+        closes: "09:00:00",
       },
       {
         "@type": "OpeningHoursSpecification",
         dayOfWeek: "Sunday",
-        opens: "09:00:00",
-        closes: "10:00:00",
+        opens: "08:00:00",
+        closes: "09:00:00",
       },
     ],
     foundingDate: "2015-01-12",

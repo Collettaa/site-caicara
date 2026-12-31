@@ -6,7 +6,7 @@ import { grade, siteConfig } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Contato e endereço",
   description:
-    "Caiçara Fit na Av. Embaixador Pedro de Toledo, 593, Centro de São Vicente. WhatsApp (13) 92001-3547. Aulas de segunda a sábado e domingo às 9h.",
+    "Caiçara Fit na Av. Embaixador Pedro de Toledo, 593, Centro de São Vicente. WhatsApp (13) 92001-3547. Aulas de segunda a sexta, e sábado e domingo às 8h.",
   alternates: { canonical: "/contato" },
 };
 

@@ -58,8 +58,8 @@ export const navigationLinks = [
 export const grade = {
   semana: ["6h", "7h", "8h", "9h", "12h", "16h15", "18h30", "19h30", "20h30"],
   turmasMenores: ["7h", "9h"],
-  sabado: "10h",
-  domingo: "9h",
+  sabado: "8h",
+  domingo: "8h",
   futevolei: { dias: "seg a qui", horarios: ["6h", "7h", "8h", "17h30", "18h30", "19h30"] },
   volei: { dias: "ter e qui", horarios: ["18h30", "19h30"] },
 };

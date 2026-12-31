@@ -45,7 +45,7 @@ const modalidades = [
   {
     nome: "Cross",
     texto: "Força, fôlego e técnica numa aula em turma, com coach do lado. Treino funcional de verdade, do básico ao avançado.",
-    quando: "Seg a sex, 9 horários. Sábado 10h, domingo 9h.",
+    quando: "Seg a sex, 9 horários. Sábado e domingo às 8h.",
     gratis: "1ª semana grátis",
   },
   {
